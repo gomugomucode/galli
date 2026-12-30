@@ -29,8 +29,8 @@ aside button{padding:9px;font-size:12px}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>BUTWAL / NEPAL</small><span id="cash"></span><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
-<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button></section>
-<section id="nav">Traffic Chowk<canvas id="map" width="232" height="348"></canvas>Milanchowk</section>
+<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><button id="explore" hidden>Free ride</button></section>
+<section id="nav"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span></section>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
@@ -80,7 +80,7 @@ $('sound').onclick=()=>{
 function updateMotor(){
  if(!audio)return
  motor.frequency.setTargetAtTime(39+v*4,audio.currentTime,.06)
- gain.gain.setTargetAtTime(soundOn&&!paused&&riding&&index<3 ? .055 : 0,audio.currentTime,.02)
+ gain.gain.setTargetAtTime(soundOn&&!paused&&riding&&(roam||index<3) ? .055 : 0,audio.currentTime,.02)
 }
 $('horn').onclick=()=>{
  if(paused||!enableAudio())return
@@ -90,6 +90,7 @@ $('horn').onclick=()=>{
  o.connect(amp).connect(audio.destination);o.start();o.stop(t+.33)
 }
 const cones=Array.from({length:16},(_,i)=>[74+94*i,[-.3,2,-2,0][i%4]])
+let roam=null
 function hud(){
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
  $('cash').textContent='Rs '+cash
@@ -99,6 +100,13 @@ function hud(){
  $('stage').textContent=done?'BUTWAL   /   3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
  $('tip').textContent=done?'Traffic Chowk → Milanchowk':at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
+ if(roam){
+  $('stage').textContent='BUTWAL / FREE RIDE'
+  $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
+  $('tip').textContent=roam.edge?'Road edge · steer away':'A / D turn · W ride · S brake'
+  $('action').hidden=true
+  return
+ }
  $('action').hidden=riding&&!at&&!paused
  $('action').textContent=paused?'Resume':done?'New shift ↻':at?'Deliver  + Rs '+pay:'Pick up · hold W to ride'
 }
@@ -110,7 +118,7 @@ $('action').onclick=()=>{
  hud()
 }
 $('pause').onclick=()=>{paused=!paused;keys={};hud()}
-$('cruise').onclick=()=>{if(!paused&&index<3&&pos<jobs[index][2]){riding=true;auto=!auto;hud()}}
+$('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
 onkeydown=e=>{keys[key(e)]=true;if(!e.repeat)({p:$('pause'),c:$('view'),h:$('horn')})[key(e)]?.click()}
 onkeyup=e=>keys[key(e)]=false
@@ -121,7 +129,9 @@ for(const el of document.querySelectorAll('[data-k]')){
 }
 const clamp=(z,a,b)=>Math.max(a,Math.min(b,z))
 function step(dt){
- if(paused||index===3)return
+ if(paused)return
+ if(roam)return roam.step(dt)
+ if(index===3)return
  if(keys.w)riding=true
  if(!riding)return
  if(keys.s)auto=false
@@ -272,6 +282,7 @@ function scene(){
  if(end-pos<150 && end>pos){let [u,t,q]=project(end);box('#ddff6999',u-4*q,t-q,8*q,q);poly('#deff60',u-q,t-4*q,u+q,t-4*q,u,t-3*q)}
  if(cockpit)cockpitView();else bike()
  }else drawWorld()
+ if(roam)return roam.map()
  m.clearRect(0,0,232,348)
  const mx=s=>180-west(s)*1.55,my=s=>22+s/lengthM*304
  m.beginPath();for(const [s] of road)m.lineTo(mx(s),my(s))
