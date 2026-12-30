@@ -201,6 +201,78 @@
   })
   return new T.MeshLambertMaterial({map,side:T.DoubleSide})
  })
+ // Original illustrative shopfronts. Share one atlas across the corridor.
+ const iron=0x35393b,cement=0xc3b9aa,ink=0x252731
+ const names=['बुटवल चिया घर','लुम्बिनी फार्मेसी','सिद्धार्थ मोबाइल','ताजा फलफूल','न्यू गल्ली मोटर्स','शुभ किराना पसल','मिठो मःमः','सुनचाँदी पसल','रुपन्देही हार्डवेयर','फूल पसल','बुटवल पुस्तक भण्डार','मिलन खाजा घर']
+ const english=['TEA & COFFEE','PHARMACY','MOBILE REPAIR','FRUIT MARKET','BIKE SERVICE','GENERAL STORE','MOMO HOUSE','JEWELLERS','HARDWARE','FLORIST','BOOKS & STATIONERY','LOCAL KITCHEN']
+ const colors=['#972b23','#17634c','#144c89','#b56016','#222c39','#006463','#ae3426','#802642','#235381','#aa4060','#285468','#924029']
+ const fronts=[]
+ if(pilot){
+  const atlas=texture(2048,768,p=>{
+   names.forEach((name,i)=>{
+    p.save();p.translate(i%4*512,Math.floor(i/4)*256)
+    p.fillStyle='#252932';p.fillRect(0,0,512,256)
+    for(let j=0;j<3;j++){
+     let x=6+j*168
+     if(j===2&&i%3===0){
+      for(let y=80;y<255;y+=4){p.fillStyle='#727b80';p.fillRect(x,y,162,3)}
+     }else{
+      p.fillStyle=j===1?'#282525':'#465156';p.fillRect(x,80,162,173)
+      if(j!==1)for(let r=0;r<4;r++){
+       for(let k=0;k<9;k++){
+        p.fillStyle=['#cbac65','#90714d','#ac4c3a','#859886','#d5c8ae'][(k*r+i+k+j)%5]
+        p.fillRect(x+6+k*17,111+r*32,13,-(10+(i+k*7)%16))
+       }
+       p.fillStyle='#262323';p.fillRect(x,111+r*32,162,5)
+      }
+      p.fillStyle='#ffffff20';p.fillRect(x,81,71,165)
+      p.fillStyle='#12191c';p.fillRect(x+70,81,5,170)
+     }
+    }
+    p.fillStyle=colors[i];p.fillRect(0,0,512,78)
+    p.fillStyle='#ffefc5';p.fillRect(4,73,504,3)
+    p.textAlign='center';p.font='bold 43px sans-serif';p.fillText(name,256,46,480)
+    p.font='bold 16px Arial';p.fillText(english[i]+'   •   BUTWAL',256,67)
+    p.restore()
+   })
+  })
+  const mat=new T.MeshStandardMaterial({map:atlas,emissiveMap:atlas,emissive:0xffffff,emissiveIntensity:.22})
+  for(let i=0;i<12;i++){
+   const geo=new T.PlaneGeometry(1,1),uv=geo.attributes.uv
+   for(let j=0;j<4;j++)uv.setXY(j,(i%4+.005+uv.getX(j)*.99)/4,(2-Math.floor(i/4)+.01+uv.getY(j)*.98)/3)
+   fronts.push(geo)
+  }
+  fronts.mat=mat
+ }
+ function frontage(face,id,width,floors){
+  const count=Math.max(1,Math.round(width/6)),w=width/count
+  for(let i=0;i<count;i++){
+   const x=(i-(count-1)/2)*w,k=(id+i*5)%12
+   mesh(face,fronts[k],fronts.mat,x,1.56,.08).scale.set(w-.14,3,1)
+   part(face,cement,x-w/2,1.6,.11,.19,3.2,.31)
+   part(face,iron,x,2.23,.53,w-.08,.09,1.03).rotation.x=.11
+   part(face,0x938b80,x,.12,.32,w-.1,.2,.62)
+   if(i===0&&id%3!==1){
+    const sign=group(face);sign.position.set(x-w*.41,3.65,.84);sign.rotation.y=Math.PI/2
+    part(sign,iron,0,0,0,1.55,.72,.105)
+    for(const side of [-1,1]){
+     const g=fronts[k].clone(),uv=g.attributes.uv
+     for(let j=0;j<4;j++)uv.setY(j,(2-Math.floor(k/4)+.7+(j<2?.29:0))/3)
+     mesh(sign,g,fronts.mat,0,0,side*.06).scale.set(1.52,.66,1)
+     sign.children[sign.children.length-1].rotation.y=side<0?Math.PI:0
+    }
+   }
+  }
+  for(let j=1;j<Math.min(5,floors);j++){
+   const y=j*3.2
+   part(face,cement,0,y,.46,width,.2,1.05)
+   for(const h of [.43,.95])part(face,iron,0,y+h,.94,width,.055,.055)
+   for(let n=0;n<=count*4;n++)part(face,iron,width*(n/(count*4)-.5),y+.48,.94,.045,.95,.045)
+   if(j===1&&id%2)part(face,cement,width*.34,y+2,.28,.86,.56,.5)
+  }
+  part(face,cement,0,floors*3.2,.16,width,.38,.34)
+  if(id%3===0)mesh(face,new T.CylinderGeometry(.62,.62,1.42,12),ink,0,floors*3.2+.71,-1.3)
+ }
  const chunks=new Map()
  for(const [id,levels,ring] of footprints){
   const floors=levels||2+id%4,height=floors*3.2
@@ -233,7 +305,8 @@
    const [a,b,span,angle,delta]=front
    const face=group(block);face.position.set(a,0,-b)
    face.rotation.y=angle+(Math.sign(Math.sin(angle))===Math.sign(delta)?Math.PI:0)
-   mesh(face,new T.PlaneGeometry(Math.min(span,10),3),shops[id%5],0,1.53,.065)
+   if(pilot&&nearest<26&&nearest>6)frontage(face,id,Math.min(span,18),floors)
+   else mesh(face,new T.PlaneGeometry(Math.min(span,10),3),shops[id%5],0,1.53,.065)
    part(face,0xf6d9a6,0,3.08,.38,Math.min(span,10),.12,.85)
   }
 
@@ -283,6 +356,40 @@
    }
   }
   street.push([s,g])
+ }
+ if(pilot){
+  // Keep junctions clear. Fill only unmapped gaps with illustrative shop rows.
+  const bounds=footprints.map(([, ,ring])=>{
+   const a=ring.map(p=>p[0]),b=ring.map(p=>p[1])
+   return [Math.min(...a),Math.max(...a),Math.min(...b),Math.max(...b)]
+  })
+  for(const side of [-1,1])for(let s=7;s<lengthM;s+=13){
+   const u=west(s)+side*12,z=south(s)
+   if(bounds.some(([a,b,c,d])=>u+5>a&&u-5<b&&z+6>c&&z-6<d))continue
+   if([-5,0,5].some(d=>onStreet(u,z+d)||onStreet(u-side*3,z+d)))continue
+   const block=group(city),id=s+(side+1)*7,floors=2+id%3
+   block.position.set(u,0,-z);block.rotation.y=-side*Math.PI/2
+   part(block,facades[id%6],0,1.6,0,11.6,3.2,8)
+   for(let j=1;j<floors;j++)for(const k of [-1,0,1])part(block,facades[id%6],k*3.86,j*3.2+1.6,0,3.86,3.2,8)
+   const face=group(block);face.position.z=4
+   frontage(face,id,11.6,floors);street.push([s,block])
+  }
+  for(let s=1;s<lengthM;s+=31){
+   const g=group(city),u=west(s)-5.75,z=-south(s)
+   g.position.set(u,0,z)
+   mesh(g,new T.CylinderGeometry(.095,.17,9,9),cement,0,4.5,0)
+   part(g,iron,0,8.51,0,2.16,.1,.11)
+   part(g,iron,0,5.85,0,.47,.64,.42)
+   mesh(g,new T.TorusGeometry(.35,.045,5,20),ink,.17,5.12,0).rotation.y=Math.PI/2
+   for(const x of [-.93,0,.93])part(g,iron,x,8.7,0,.12,.32,.12)
+   const end=Math.min(lengthM,s+31)
+   for(let i=0;i<6;i++){
+    const x=[-.93,0,.93,.12,-.1,.05][i],y=i<3?8.85:6.53-(i-3)*.22
+    const path=new T.QuadraticBezierCurve3(new V(x,y,0),new V(x+(west(end)-west(s))/2,y-(i<3?1.1:2.1+i*.09),(-z-south(end))/2),new V(x+west(end)-west(s),y,-south(end)-z))
+    mesh(g,new T.TubeGeometry(path,10,i===4?.043:.019,4,false),ink,0,0,0)
+   }
+   street.push([s,g])
+  }
  }
  // Street groups share materials, including emissive lights.
  const sections=new Map()
@@ -508,6 +615,7 @@
   pavement.roughness=weather===1?.28:.91
   pavement.color.set(weather===1?0xaaaeb3:0xffffff)
   walk.roughness=weather===1?.4:.94
+  if(pilot)fronts.mat.emissiveIntensity=.16+.49*(1-sunUp)
   lamp.emissiveIntensity=(1-sunUp)*2.6
   const active=light===1||(!light&&(sunUp<.75||weather!==0))
   beam.intensity=active?430:0;lens.material.emissiveIntensity=active?3:0
