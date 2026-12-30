@@ -797,10 +797,44 @@
   }
   aim(a,b,A,E);aim(b,c,E,target)
  }
+ // Camera-space instrument binnacle stays readable on narrow screens.
+ city.add(cam)
+ const screen=texture(640,256,()=>{}),lcd=screen.image.getContext('2d')
+ const gauge=mesh(cam,new T.PlaneGeometry(.32,.128),new T.MeshBasicMaterial({map:screen,transparent:true,depthTest:false,depthWrite:false}),0,-.22,-.55)
+ gauge.renderOrder=100;gauge.visible=false
+ let lastInstrument=''
+ function instruments(i,speed,gear,rpm){
+  gauge.visible=hd.visible&&cockpit
+  $('dial').style.visibility=gauge.visible?'hidden':''
+  const near=gauge.visible?.33:.04
+  if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  if(!gauge.visible)return
+  const size=Math.min(.78,cam.aspect*.93)
+  gauge.scale.setScalar(size);gauge.position.y=-.295+.068*size
+  const level=Math.round(fuel),key=[i,speed,gear,rpm,level,keys.s].join('/')
+  if(key===lastInstrument)return
+  lastInstrument=key
+  const c=lcd,accent=['#ffc16b','#97ee67','#60d9ff'][i]
+  c.clearRect(0,0,640,256);c.beginPath();c.roundRect(6,6,628,244,i===0?112:38)
+  c.fillStyle='#10151a';c.fill();c.strokeStyle='#59616a';c.lineWidth=9;c.stroke()
+  c.textAlign='center'
+  function label(text,x,y,px,color){c.fillStyle=color;c.font='bold '+px+'px Arial';c.fillText(text,x,y)}
+  label(['CRUISER','TRAIL','SPORT'][i],320,47,26,accent)
+  label(speed,316,158,112,'white');label('km/h',320,203,28,'#c4d4dd')
+  label(gear,505,148,74,accent);label('GEAR',505,188,24,'white')
+  for(let n=0;n<26;n++){
+   c.beginPath();c.arc(132,126,76,2.45+n*.17,2.58+n*.17)
+   c.strokeStyle=n*3.6>rpm?'#313c48':n>20?'#ff5942':accent;c.stroke()
+  }
+  label(rpm*100,132,133,34,'white');label('RPM',132,164,22,accent)
+  label('F '+level+'%',138,215,22,level<15?'#ff6e43':accent)
+  label(keys.s?'BRAKE':'',500,222,20,keys.s?'#ff5942':accent)
+  screen.needsUpdate=true
+ }
  function imported(i,origin,angle,distance){
   if(i<3&&!cache[i])loadBike(i)
   const bike=cache[i]
-  hd.visible=!!bike&&!cockpit
+  hd.visible=!!bike
   if(!hd.visible)return
   if(activeBike!==bike){
    if(activeBike)activeBike.body.visible=false
@@ -809,19 +843,20 @@
   hd.position.copy(origin);hd.position.y+=bounce
   hd.rotation.set(-pitch,angle-lean*.1+Math.PI,lean*.26,'YXZ')
   const {bones:b,person,axles}=bike
+  b.head.scale.setScalar(cockpit?.001:1)
   axles.forEach(({w,y,r,z,q},j)=>{
    w.position.y=y+unsprung[j]-bounce-z*Math.sin(pitch)
    w.quaternion.copy(q).premultiply(axleQ.setFromAxisAngle(axisX,distance/r))
   })
-  const leanForward=[.18,.28,.59][i]+v*.002-loadShift*.007
-  person.position.set(0,[-.105,.082,-.02][i],[-.26,-.15,-.23][i])
+  const leanForward=[.18,.29,.68][i]+v*.002-loadShift*.007
+  person.position.set(0,[-.105,.055,-.028][i],[-.245,-.13,-.19][i])
   b.spine.rotation.set(leanForward,0,-lean*.12)
   b.neck.rotation.set(-leanForward*.78,lean*.36,0)
   for(const side of ['L','R']){
    const d=side==='L'?1:-1,down=side==='L'?foot:0
-   const target=new V(d*[.365,.39,.315][i],[1.19,1.16,.92][i],[.21,.32,.39][i]).sub(person.position)
+   const target=new V(d*[.357,.349,.286][i],[1.124,1.224,.887][i],[.115,.212,.336][i]).sub(person.position)
    poseChain(person,b['upperarm_'+side],b['forearm_'+side],b['hand_'+side],target,new V(d*.5,-1,-.6))
-   const boot=new V(d*(.205+.095*down),[.32,.46,.42][i]*(1-down)+.091*down,[.1,-.08,-.28][i]*(1-down)-.19*down).sub(person.position)
+   const boot=new V(d*(.224+.064*down),[.365,.475,.425][i]*(1-down)+(.091-bounce)*down,[.044,-.155,-.21][i]*(1-down)-.19*down).sub(person.position)
    poseChain(person,b['thigh_'+side],b['calf_'+side],b['foot_'+side],boot,new V(.36*d,0,1))
    const ankle=b['foot_'+side]
    ankle.quaternion.copy(ankle.parent.getWorldQuaternion(P).invert().multiply(person.getWorldQuaternion(Q)))
@@ -836,20 +871,27 @@
   }
   const mass=[285,185,225,158,1100][i],base=[1.66,1.47,1.43,1.44,2.5][i]
   const k=[18600,11800,22200,14300,33000][i],travel=[.067,.115,.062,.055,.1][i]
-  const steps=Math.ceil(dt*300),h=dt/steps
+  if(dt<=0)return
+  const steps=Math.ceil(dt*480),h=dt/steps
+  const bias=[.44,.48,.53,.46,.5][i]
   for(let n=0;n<steps;n++){
    for(let j=0;j<2;j++){
-    const arm=base*(.5-j),p=s-v*(dt-n*h)+arm
+    const arm=base*(1-bias-j),p=s-v*(dt-n*h)+arm
     const roadY=.003*Math.sin(p*3.2)+.002*Math.sin(p*7.3)+.009*Math.pow(Math.max(0,Math.cos(p*.43)),32)
     const compression=unsprung[j]-bounce-arm*pitch
     const relative=velocity[j]-rate-arm*pitchRate
-    forces[j]=k*compression+(relative>0?1050:1520)*(i===4?2.5:1)*relative+110000*(compression-clamp(compression,-travel,travel))
-    const tire=145000*(roadY-unsprung[j])-220*velocity[j]
-    velocity[j]+=h*(tire-forces[j])/(j?18:14)
+    const wheelMass=i===4?42:j?18:14
+    const preload=(mass*(j?1-bias:bias)+wheelMass)*9.81
+    // Progressive linkage, digressive compression/rebound and bump stops.
+    const ratio=compression/travel
+    const damping=(relative>0?1110:1620)*(i===4?2.5:1)/(1+.23*Math.abs(relative))
+    forces[j]=k*(j?1.08:.94)*compression*(1+.28*ratio*ratio)+damping*relative+145000*(compression-clamp(compression,-travel,travel))
+    const tire=Math.max(-preload,145000*(roadY-unsprung[j])-220*velocity[j])
+    velocity[j]+=h*(tire-forces[j])/wheelMass
     unsprung[j]+=h*velocity[j]
    }
    rate+=h*(forces[0]+forces[1])/mass
-   pitchRate+=h*((forces[0]-forces[1])*base*.5+loadShift*mass*.55)/(mass*base*base*.22)
+   pitchRate+=h*((forces[0]*(1-bias)-forces[1]*bias)*base+loadShift*mass*.55)/(mass*base*base*.22)
    bounce+=rate*h;pitch+=pitchRate*h
   }
  }
@@ -942,6 +984,7 @@
   for(const tire of tires)tire.rotation.x=-distance/.34
   scooter.visible=config[0]===3
   imported(model,origin,angle,distance)
+  instruments(model,speed,gear,rpm)
   moto.visible=!driving&&!hd.visible
   const mount=driving?car:hd.visible?hd:moto
   if(beam.parent!==mount)mount.add(beam,beam.target)
@@ -959,10 +1002,15 @@
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
   }
   if(cockpit&&!driving){cam.position.y+=bounce*.42;cam.rotateX(-.074);cam.rotateZ(-lean*.058)}
+  if(gauge.visible){
+   cam.position.copy(origin).add(new V(0,[1.48,1.62,1.33][model]+bounce*.48,[.17,.14,.065][model]).applyAxisAngle(new V(0,1,0),angle))
+   cam.rotation.set(-[.34,.32,.38][model]+pitch*.45,angle-lean*.1,-lean*.135,'YXZ')
+  }
   sky.position.copy(cam.position)
   renderer.render(city,cam)
  }
  function show(active){
+  if(!active)$('dial').style.visibility=''
   if(!active&&roam)toggleRide()
   $('explore').hidden=!active||!!route
   lastDraw=performance.now();samples=elapsed=0
