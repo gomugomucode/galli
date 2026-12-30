@@ -32,14 +32,34 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #apply{background:#deff60;color:#142323;width:100%;margin-top:12px}
 #saveInfo{font-size:12px;color:#c3dae0}
 @media(max-width:450px){header b{font-size:20px}header button,#cash{padding:8px 5px;font-size:11px}aside button{padding:7px}}
+#welcome{padding:clamp(20px,5vw,36px);background:linear-gradient(145deg,#193c40,#091c22 80%);border-color:#ffffff32;box-shadow:0 18px 70px #001a21aa}
+#welcome[open]{animation:arrive .28s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+#welcome::backdrop{background:linear-gradient(110deg,#031d24bc,#031d2466)}
+#welcome h1{font:italic 1000 clamp(42px,10vw,68px) Arial;letter-spacing:-4px;margin:18px 0 0}
+#welcome h1:before{content:'// ';color:#deff60}
+#welcome p{font-size:19px;line-height:1.35;margin:12px 0 24px}
+#welcome label{justify-content:start;gap:9px;color:#d3e5e6}
+#welcome input{accent-color:#deff60;width:18px;height:18px}
+#enterRide{width:100%;color:#122730;background:#deff60}
+#dismiss{position:absolute;right:12px;top:12px;padding:6px 11px;font-size:18px}
+#welcome footer{position:static;margin-top:14px;font-size:11px;color:#aac2c5;transform:none}
+@media(max-height:480px){#welcome h1{font-size:32px;margin:4px 0}#welcome p{font-size:15px;margin:6px 0}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
-<header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
+<header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
 <section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button></section>
 <section id="nav"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span></section>
-<aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
+<aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
+<dialog id="welcome" aria-labelledby="brand">
+<button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
+<h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
+<label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
+<button id="enterRide">Enter game →</button>
+<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu</footer>
+</dialog>
 <dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
 <label>Vehicle<select id="vehicle"><option>Street 150 · Red</option><option>Trail 200 · Teal</option><option>Sport 250 · Gold</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
@@ -77,6 +97,7 @@ $('view').onclick=()=>{
  cockpit=!cockpit
  $('view').textContent=cockpit?'Chase':'Cockpit'
 }
+let street, voices=[], hornNote, nextTalk=0
 function enableAudio(){
  if(!globalThis.AudioContext){$('sound').textContent='Unavailable';return false}
  if(!audio){
@@ -84,28 +105,87 @@ function enableAudio(){
   motor=audio.createOscillator();motor.type='triangle'
   gain=audio.createGain();gain.gain.value=0
   motor.connect(gain).connect(audio.destination);motor.start()
+  street=audio.createGain();street.gain.value=0;street.connect(audio.destination)
+  // A small group of synthetic voices, each with two moving vowel resonances.
+  for(let i=0;i<6;i++){
+   const src=audio.createOscillator(),amp=audio.createGain(),pan=audio.createStereoPanner()
+   src.type='sawtooth';amp.gain.value=0
+   pan.pan.value=i%2?.66:-.66
+   amp.connect(pan).connect(street)
+   const bands=[0,1].map(()=>{
+    const filter=audio.createBiquadFilter();filter.type='bandpass';filter.Q.value=6
+    src.connect(filter).connect(amp);return filter
+   })
+   src.start();voices.push({src,amp,bands})
+  }
  }
  audio.resume()
  return true
 }
-$('sound').onclick=()=>{
- if(!enableAudio())return
- soundOn=!soundOn
- $('sound').textContent=soundOn?'Engine on':'Engine off'
+function soundMode(on){
+ soundOn=on&&enableAudio()
+ hornButton.disabled=!soundOn
+ $('sound').textContent=soundOn?'Sound on':'Sound off'
+ try{localStorage.setItem('galli-audio',JSON.stringify(soundOn))}catch{}
+ $('sound').setAttribute('aria-pressed',String(soundOn))
  updateMotor()
 }
+$('sound').onclick=()=>soundMode(!soundOn)
+let lastMix=-1
 function updateMotor(){
  if(!audio)return
- motor.frequency.setTargetAtTime(39+v*4,audio.currentTime,.06)
- gain.gain.setTargetAtTime(soundOn&&!paused&&riding&&(roam||index<3) ? .055 : 0,audio.currentTime,.02)
+ const t=audio.currentTime
+ const active=soundOn&&!paused&&!document.hidden
+ if(!active)endHorn()
+ if(active&&t-lastMix<.05)return
+ if(!active&&lastMix===-2)return
+ lastMix=active?t:-2
+ motor.frequency.setTargetAtTime(39+v*4,t,.06)
+ gain.gain.setTargetAtTime(active&&riding&&(roam||index<3) ? .055 : 0,t,.02)
+ const d=roam?Math.abs(roam.distance%160-80):Math.min(pos,...jobs.map(j=>Math.abs(pos-j[2])))
+ street.gain.setTargetAtTime(active?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
+ if(!active||t<nextTalk)return
+ nextTalk=t+1.55
+ const vowels=[[730,1160],[310,2230],[530,1840],[360,870],[580,990]]
+ voices.forEach(({src,amp,bands},i)=>{
+  let at=t+Math.random()*.42
+  const base=[110,192,143,215,124,168][i]
+  for(let n=0;n<3+Math.floor(Math.random()*3);n++){
+   const vowel=vowels[Math.floor(Math.random()*5)]
+   bands.forEach((f,k)=>f.frequency.setTargetAtTime(vowel[k],at,.026))
+   src.frequency.setTargetAtTime(base*(.88+Math.random()*.32),at,.035)
+   const g=amp.gain
+   g.setValueAtTime(0,at);g.linearRampToValueAtTime(.042+Math.random()*.055,at+.045)
+   g.linearRampToValueAtTime(0,at+.15)
+   at+=.16+Math.random()*.05
+  }
+ })
 }
-$('horn').onclick=()=>{
- if(paused||!enableAudio())return
- const o=audio.createOscillator(),amp=audio.createGain(),t=audio.currentTime
- o.type='sawtooth';o.frequency.value=375
- amp.gain.value=.034;amp.gain.exponentialRampToValueAtTime(.0001,t+.32)
- o.connect(amp).connect(audio.destination);o.start();o.stop(t+.33)
+function endHorn(){
+ if(!hornNote)return
+ const {amp,tones,start}=hornNote,t=Math.max(start+.105,audio.currentTime)
+ amp.gain.setTargetAtTime(0,t,.022)
+ tones.forEach(o=>o.stop(t+.15));hornNote=null
 }
+function honk(){
+ if(paused||hornNote||!soundOn||!enableAudio())return
+ const start=audio.currentTime,amp=audio.createGain()
+ amp.connect(audio.destination);amp.gain.value=0
+ amp.gain.linearRampToValueAtTime(.095,start+.012)
+ amp.gain.linearRampToValueAtTime(.068,start+.068)
+ const tones=[[415,513],[380,463],[438,539],[490,595],[400,500]][config[0]].map((hz,i)=>{
+  const o=audio.createOscillator()
+  o.type=i?'square':'sawtooth'
+  o.frequency.value=hz*.91;o.frequency.exponentialRampToValueAtTime(hz,start+.026)
+  o.frequency.linearRampToValueAtTime(hz*.991,start+.4)
+  o.connect(amp);o.start();return o
+ })
+ hornNote={amp,tones,start}
+}
+const hornButton=$('horn')
+hornButton.onpointerdown=e=>{hornButton.setPointerCapture(e.pointerId);honk()}
+hornButton.onlostpointercapture=hornButton.onpointerup=hornButton.onpointercancel=endHorn
+hornButton.onclick=e=>{if(!e.detail&&!e.pointerType){honk();endHorn()}}
 const cones=Array.from({length:16},(_,i)=>[74+(route?lengthM/17:94)*i,[-.3,2,-2,0][i%4]])
 let roam=null
 const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8],[4.7,17,12,12],[4.3,26,12,6]]
@@ -186,7 +266,7 @@ function hud(){
  $('service').hidden=paused||!!fuel&&(roam||stopType!=='Petrol')
  $('service').textContent=!roam&&stopType==='Petrol'?'Refuel free · F':'Reserve fuel · F'
  $('speed').textContent=Math.round(v*3.6)
- $('pause').textContent=paused?'Resume':'Pause'
+ $('pause').textContent=paused?'Resume':'Menu'
  $('cruise').classList.toggle('lit',auto)
  $('stage').textContent=done?'DELIVERED / 3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
@@ -214,12 +294,26 @@ $('action').onclick=()=>{
  else riding=true
  persist();hud()
 }
-$('pause').onclick=()=>{paused=!paused;keys={};resetTiming();hud()}
+function openMenu(first=false){
+ paused=true;keys={};endHorn();updateMotor()
+ $('withAudio').checked=first?readStore('galli-audio')!==false:soundOn
+ $('enterRide').textContent=first&&!pos?'Enter game →':'Resume ride →'
+ $('welcome').showModal()
+}
+function leaveMenu(){
+ $('welcome').close();paused=false;resetTiming()
+ soundMode($('withAudio').checked);hud()
+}
+$('welcome').oncancel=e=>{e.preventDefault();leaveMenu()}
+$('dismiss').onclick=$('enterRide').onclick=leaveMenu
+$('pause').onclick=()=>{if(paused){paused=false;resetTiming();hud()}else openMenu()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if($('panel').open)return;keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),h:$('horn'),f:$('service')})[key(e)]?.click()}
-onkeyup=e=>keys[key(e)]=false
-onblur=()=>{keys={};if(riding)paused=true;updateMotor();hud()}
+onkeydown=e=>{if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
+if(key(e)==='h'){if(!e.repeat)honk();return}
+keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),f:$('service')})[key(e)]?.click()}
+onkeyup=e=>{keys[key(e)]=false;if(key(e)==='h')endHorn()}
+onblur=()=>{endHorn();keys={};if(riding)paused=true;updateMotor();hud()}
 for(const el of document.querySelectorAll('[data-k]')){
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[el.dataset.k]=true;el.classList.add('lit')}
  el.onlostpointercapture=()=>{keys[el.dataset.k]=false;el.classList.remove('lit')}
@@ -438,5 +532,6 @@ function frame(now){
  advance(dt)
  updateMotor();if(now-lastHud>80){hud();lastHud=now}scene();requestAnimationFrame(frame)
 }
+if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
 </script><script src="world.js?v=7"></script></html>
