@@ -4,7 +4,7 @@
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
 
- const footprints=route?[]:await (await fetch('butwal.json')).json()
+ const footprints=await (await fetch(route?'route'+route+'.json':'butwal.json')).json()
  const city=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.04,250)
  city.background=new T.Color(0x9dd7fb)
  city.fog=new T.FogExp2(0xeadfc9,.0105)
@@ -143,13 +143,15 @@
   })
   return new T.MeshLambertMaterial({map,side:T.DoubleSide})
  })
- const blocks=[]
+ const chunks=new Map()
  for(const [id,levels,ring] of footprints){
   const floors=levels||2+id%4,height=floors*3.2
   const shape=new T.Shape(ring.map(([a,b])=>new T.Vector2(a,b)))
   const roof=new T.ShapeGeometry(shape)
   roof.rotateX(-Math.PI/2)
-  const block=group(city)
+  const section=Math.floor(ring[0][1]/90)
+  if(!chunks.has(section))chunks.set(section,group(city))
+  const block=group(chunks.get(section))
   mesh(block,roof,0xa99e8c,0,height,0)
   const points=[],uv=[]
   ring.forEach(([a,b],i)=>{
@@ -176,7 +178,7 @@
    mesh(face,new T.PlaneGeometry(Math.min(span,10),3),shops[id%5],0,1.53,.065)
    part(face,0xf6d9a6,0,3.08,.38,Math.min(span,10),.12,.85)
   }
-  blocks.push([ring[0][1],block])
+
  }
  const lamp=new T.MeshStandardMaterial({color:0x49525a,emissive:0xffcf84})
  const street=[]
@@ -193,13 +195,6 @@
    for(const d of [-1,1]){
     const offset=d*46-side*5
     part(g,[0x8a964c,0xb2a458,0x708344,0xcba458][(n+(d+1))%4],offset,-.067,0,72,.04,45)
-    if((n+d)%3===0){
-     const wall=part(g,facades[n%facades.length],d*21-side*5,3,0,11,6,8)
-     wall.geometry=cube.clone()
-     const uv=wall.geometry.attributes.uv
-     for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*3,uv.getY(j)*2)
-     part(g,0x953e30,d*21-side*5,6,0,11.6,.28,8.6)
-    }
    }
   }
   street.push([s,g])
@@ -245,6 +240,36 @@
    for(const z of [-1.15,1.15])pipe(g,black,.34,[d*.7,.35,z],[d*.94,.35,z])
   }
   part(g,0xffffff,0,.55,1.86,.48,.16,.03);return g
+ })
+ const stops3d=controls.map(([s,type])=>{
+  const g=group(city);g.position.copy(at(s+4));g.rotation.y=yaw(s)
+  const sign=texture(512,128,p=>{
+   p.fillStyle=type==='Petrol'?'#087264':'#153255';p.fillRect(0,0,512,128)
+   p.fillStyle='white';p.font='bold 64px Arial';p.textAlign='center';p.fillText(type==='Petrol'?'PETROL':type==='Police'?'POLICE':'STOP',256,88)
+  })
+  const station=type==='Petrol'
+  const sx=station?-5.3:-3.4
+  part(g,metal,-4.5,1.9,0,.13,3.8,.13)
+  mesh(g,new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map:sign}),sx,3.55,.15)
+  part(g,0xfaf6dc,0,.018,0,7.7,.016,.21)
+  let lamp
+  if(station){
+   part(g,0x147162,-5.8,3.05,0,3.7,.17,6)
+   for(const z of [-1.7,1.7]){
+    part(g,0xe54325,-4.85,.93,z,.74,1.8,.58)
+    part(g,black,-4.85,1.42,z+.3,.53,.43,.02)
+    part(g,0xeff1dd,-4.85,1.42,z+.32,.39,.21,.02)
+   }
+  }else if(type==='Signal'){
+   part(g,black,-3.69,2.27,0,.57,1.5,.45)
+   lamp=part(g,new T.MeshBasicMaterial({color:0xff2100}),-3.69,2.7,.24,.203,.203,.08,sphere)
+  }else{
+   part(g,0x265079,-5.7,1.3,0,2,2.6,2)
+   part(g,0x96c9df,-5.7,1.8,1.02,1.55,.82,.05)
+   part(g,0x192f52,-5.7,2.72,0,2.5,.22,2.4)
+   for(let i=0;i<6;i++)part(g,i%2?red:0xffffff,-3.7+i*.52,.75,0,.52,.27,.2)
+  }
+  return {s,g,lamp}
  })
  const marker=group(city)
  mesh(marker,new T.ConeGeometry(.46,.8,6),0xceff24,0,2.8,0).rotation.x=Math.PI
@@ -363,15 +388,46 @@
    }
    rainGeo.attributes.position.needsUpdate=true
   }
-  for(const o of paintParts)o.material.color.set([0xd32d16,0x009991,0xf2b932][model])
+  for(const o of paintParts)o.material.color.set([0xd32d16,0x009991,0xf2b932,0x3ccab1,0x1266cb][model])
   fairing.visible=model===2;guard.visible=model===1
+ }
+ const car=group(city),blue=0x1266cb,glass=0x142b3d
+ part(car,blue,0,.65,0,1.83,.77,3.95)
+ part(car,glass,0,1.23,.24,1.63,.62,2.44)
+ part(car,blue,0,1.57,.26,1.67,.106,2.5)
+ part(car,black,0,.38,1.98,1.75,.19,.06)
+ part(car,0xf2e2ba,0,.66,1.987,.48,.17,.05)
+ const tires=[]
+ for(const d of [-1,1]){
+  part(car,tail.material,d*.65,.9,1.984,.49,.15,.06)
+  part(car,lens.material,d*.63,.89,-1.984,.47,.13,.05)
+  part(car,blue,d*.966,1.16,-.82,.21,.12,.19)
+  part(car,blue,d*.798,1.24,.28,.07,.6,.1)
+  for(const z of [-1.24,1.24]){
+   const tire=group(car);tire.position.set(d*.854,.339,z);tires.push(tire)
+   pipe(tire,black,.34,[-.13,0,0],[.13,0,0])
+   pipe(tire,metal,.21,[-.136,0,0],[.136,0,0])
+   part(tire,black,d*.14,0,0,.02,.36,.04)
+  }
+ }
+ const scooter=group(moto)
+ part(scooter,0x3ccab1,0,.62,.44,.281,.246,.55,sphere)
+ part(scooter,0x3ccab1,0,.69,-.465,.49,.74,.155).rotation.x=-.14
+ part(scooter,0x34414a,0,.34,-.11,.53,.084,.73)
+ part(scooter,0x3ccab1,0,.987,-.54,.32,.12,.138,sphere)
+ const helmet=group(rider)
+ for(const o of rider.children.slice())if(o.position.y>1.53)helmet.add(o)
+ for(const d of [-1,1]){
+  pipe(moto,metal,.021,[d*.17,.44,.04],[d*.17,.74,.49])
+  pipe(moto,black,.023,[d*.15,.42,.16],[d*.15,.86,-.38])
+  for(const z of [-.72,.72])mesh(moto,new T.TorusGeometry(.36,.044,8,22,2.1),black,d*.04,.33,z).rotation.set(.56,Math.PI/2,0)
  }
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
  let width=0,height=0
  function draw(){
   if(w!==width||h!==height){
    width=w;height=h;cam.aspect=w/h;cam.updateProjectionMatrix()
-   renderer.setSize(w,h,false)
+   renderer.setPixelRatio(Math.min(1,Math.sqrt(1450000/(w*h))));renderer.setSize(w,h,false)
   }
   const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/1000);lastDraw=now
   if(!paused)walkTime+=dt
@@ -387,7 +443,7 @@
    legs[0].rotation.x=.38*Math.sin(phase*5);legs[1].rotation.x=-legs[0].rotation.x
   }
   sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(new V(50,70,30))
-  for(const [s,obj] of blocks)obj.visible=s>z-(roam?194:42)&&s<z+194
+  for(const [section,obj] of chunks)obj.visible=section*90<z+205&&(section+1)*90>z-(roam?205:62)
   for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?164:10)&&s<(roam?z:pos)+164
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
@@ -415,14 +471,36 @@
    ctx.font='bold 84px monospace';ctx.fillText(reading,36,79)
    ctx.font='bold 28px Arial';ctx.fillText('KM/H',160,72);dash.needsUpdate=true
   }
+  for(const {s,g,lamp} of stops3d){
+   g.visible=!roam&&s-pos<155&&s-pos>-10
+   if(lamp){
+    const green=s<=lastStop&&!(stopType==='Signal'&&pos===s)
+    lamp.material.color.set(green?0x2aff8a:0xff2700);lamp.position.y=green?1.85:2.7
+   }
+  }
+  const driving=config[0]===4
+  car.visible=driving&&!cockpit
+  car.position.copy(origin);car.rotation.y=angle-lean*.035;car.rotation.z=-lean*.022
+  for(const tire of tires)tire.rotation.x=-distance/.34
+  scooter.visible=config[0]===3
+  moto.visible=!driving
+  if(beam.parent!==(driving?car:moto))(driving?car:moto).add(beam,beam.target)
+  beam.position.z=driving?-2.05:-.86
+  shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
-  const back=cockpit ? .27 : 4.2
+  rider.rotation.z=-lean*.065
+  rider.rotation.x=keys.s&&v>0?-.058:-.025*v/25
+  rider.position.y=.009*Math.sin(distance*1.6)*Math.min(v/5,1)
+  helmet.rotation.y=-lean*.18
+  for(const wheel of wheels)wheel.scale.setScalar(config[0]===3 ? .82:1)
+  if(config[0]===3)for(const wheel of wheels)wheel.position.y-=.055
+  const back=cockpit ? .27 : driving?6.3:4.2
   if(roam){
    const facing=new V(-Math.sin(angle),0,-Math.cos(angle))
-   cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:2.23
+   cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:driving?3.05:2.23
    cam.lookAt(origin.clone().addScaledVector(facing,10).setY(-.2))
   }else{
-  cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:2.16))
+  cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:driving?3:2.16))
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
   }
   renderer.render(city,cam)
