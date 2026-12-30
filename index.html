@@ -22,11 +22,16 @@ footer button{height:60px;min-width:60px;font-size:18px}#gas{background:#deff60;
 #speed{font:italic 900 38px Arial}a{color:white;position:absolute;bottom:3px;right:3%;font-size:10px;background:#13262aa6}
 @media(max-width:650px),(max-height:550px){header{padding:8px 3%;gap:5px}header small{display:none}button,#cash,#job{padding:9px;font-size:12px}#job,#nav{top:62px}#nav{padding:4px}#map{width:78px;height:119px}h2{font-size:16px}#tip{font-size:11px}footer{bottom:18px;gap:3px}footer button{min-width:40px;height:46px}#speed{font-size:24px}#job{max-width:66%}}
 @media(max-height:420px){#job{gap:2px}#map{height:90px}}
+aside{position:absolute;right:3%;bottom:100px;display:flex;gap:5px}
+aside button{padding:9px;font-size:12px}
+@media(max-width:650px){aside{bottom:75px}}
+@media(max-height:460px){aside{left:3%;right:auto;bottom:70px}}
 </style>
 <canvas id="city"></canvas>
 <header><b>GALLI</b><small>BUTWAL / NEPAL</small><span id="cash"></span><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
 <section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button></section>
 <section id="nav">Traffic Chowk<canvas id="map" width="232" height="348"></canvas>Milanchowk</section>
+<aside><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <script>
@@ -46,6 +51,44 @@ function west(s){
 }
 const jobs=[['Momo run','Tea stall',road[5][0],80],['Flower parcel','Market stop',road[17][0],120],['Express mail','Milanchowk',lengthM,180]]
 let pos=0,v=0,x=-1.4,lean=0,index=0,riding=false,paused=false,auto=false,cash=0,keys={},hit=-1
+let cockpit=false,warning=0,audio,motor,gain,soundOn=false
+function vehicles(){
+ return Array.from({length:13},(_,i)=>({s:32+120*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
+}
+let cars=vehicles()
+$('view').onclick=()=>{
+ cockpit=!cockpit
+ $('view').textContent=cockpit?'Chase':'Cockpit'
+}
+function enableAudio(){
+ if(!globalThis.AudioContext){$('sound').textContent='Unavailable';return false}
+ if(!audio){
+  audio=new AudioContext()
+  motor=audio.createOscillator();motor.type='triangle'
+  gain=audio.createGain();gain.gain.value=0
+  motor.connect(gain).connect(audio.destination);motor.start()
+ }
+ audio.resume()
+ return true
+}
+$('sound').onclick=()=>{
+ if(!enableAudio())return
+ soundOn=!soundOn
+ $('sound').textContent=soundOn?'Engine on':'Engine off'
+ updateMotor()
+}
+function updateMotor(){
+ if(!audio)return
+ motor.frequency.setTargetAtTime(39+v*4,audio.currentTime,.06)
+ gain.gain.setTargetAtTime(soundOn&&!paused&&riding&&index<3 ? .055 : 0,audio.currentTime,.02)
+}
+$('horn').onclick=()=>{
+ if(paused||!enableAudio())return
+ const o=audio.createOscillator(),amp=audio.createGain(),t=audio.currentTime
+ o.type='sawtooth';o.frequency.value=375
+ amp.gain.value=.034;amp.gain.exponentialRampToValueAtTime(.0001,t+.32)
+ o.connect(amp).connect(audio.destination);o.start();o.stop(t+.33)
+}
 const cones=Array.from({length:16},(_,i)=>[74+94*i,[-.3,2,-2,0][i%4]])
 function hud(){
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
@@ -55,13 +98,13 @@ function hud(){
  $('cruise').classList.toggle('lit',auto)
  $('stage').textContent=done?'BUTWAL   /   3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
- $('tip').textContent=done?'Traffic Chowk → Milanchowk':at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(riding?'Avoid cones':'Southbound')
+ $('tip').textContent=done?'Traffic Chowk → Milanchowk':at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
  $('action').hidden=riding&&!at&&!paused
  $('action').textContent=paused?'Resume':done?'New shift ↻':at?'Deliver  + Rs '+pay:'Pick up · hold W to ride'
 }
 $('action').onclick=()=>{
  if(paused)paused=false
- else if(index===3){pos=index=cash=0;x=-1.4;hit=-1}
+ else if(index===3){pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
  else if(pos>=jobs[index][2]){cash+=jobs[index++][3];riding=false;auto=false}
  else riding=true
  hud()
@@ -69,9 +112,9 @@ $('action').onclick=()=>{
 $('pause').onclick=()=>{paused=!paused;keys={};hud()}
 $('cruise').onclick=()=>{if(!paused&&index<3&&pos<jobs[index][2]){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{keys[key(e)]=true;if(!e.repeat&&key(e)==='p')$('pause').click()}
+onkeydown=e=>{keys[key(e)]=true;if(!e.repeat)({p:$('pause'),c:$('view'),h:$('horn')})[key(e)]?.click()}
 onkeyup=e=>keys[key(e)]=false
-onblur=()=>{keys={};if(riding)paused=true;hud()}
+onblur=()=>{keys={};if(riding)paused=true;updateMotor();hud()}
 for(const el of document.querySelectorAll('[data-k]')){
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[el.dataset.k]=true;el.classList.add('lit')}
  el.onlostpointercapture=()=>{keys[el.dataset.k]=false;el.classList.remove('lit')}
@@ -86,8 +129,18 @@ function step(dt){
  v=clamp(v+dt*(keys.s?-14:keys.w||auto?6:-3),0,21)
  lean+=(Number(!!keys.d)-Number(!!keys.a)-lean)*Math.min(1,dt*10)
  x=clamp(x+lean*Math.min(v,5)*dt,-3,3)
+ const before=pos
  pos=Math.min(end,pos+v*dt)
  for(const [s,l] of cones)if(s>hit&&Math.abs(s-pos)<.8&&Math.abs(l-x)<.7){hit=s;v*=.25}
+ warning=Math.max(0,warning-dt)
+ for(const car of cars){
+  car.s+=car.speed*dt
+  if(Math.abs(car.l-x)<1.3&&car.s>=pos&&car.s-pos<4.4){
+   warning=.9
+   v=Math.min(v,car.speed)
+   pos=Math.max(before,car.s-4.4)
+  }
+ }
  if(pos===end){v=0;auto=false}
 }
 function box(color,...r){c.fillStyle=color;c.fillRect(...r)}
@@ -130,11 +183,42 @@ function bike(){
  box(keys.s?'white':'#ffaf81',-21,-82,42,9);box('#981826',-18,-62,36,18)
  c.fillStyle='white';c.font='bold 11px Arial';c.fillText('लु ०१',0,-49);c.restore()
 }
+function carBody(color){
+ const ink='#152332'
+ box(ink,-.87,-.4,.34,.4);box(ink,.53,-.4,.34,.4)
+ poly(color,-.96,-.21,-.94,-.94,-.64,-1.53,.64,-1.53,.94,-.94,.96,-.21)
+ poly('#345160',-.78,-.98,-.57,-1.43,.57,-1.43,.78,-.98)
+ poly('#638592',-.58,-1.41,.42,-1.41,-.69,-1.1)
+ box(ink,-.94,-.33,1.88,.16)
+ box('#a31925',-.88,-.86,.45,.24);box('#a31925',.43,-.86,.45,.24)
+ box('#ffcc97',-.86,-.84,.39,.06);box('#ffcc97',.46,-.84,.39,.06)
+ box('#fff6d9',-.22,-.56,.44,.17)
+}
+function cockpitView(){
+ c.save();c.translate(w/2,h*.84)
+ const scale=Math.min(w/460,h/650)
+ c.scale(scale,scale);c.rotate(.08*lean)
+ const dark='#142330'
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1)
+  poly(dark,0,18,115,-37,176,-37,176,-13,110,-14,0,42)
+  poly('#46525c',106,-32,146,-104,153,-104,118,-29)
+  oval(dark,155,-104,46,29);oval('#8ac5d8',155,-104,39,22)
+  poly('#617e79',121,-94,148,-108,170,-96,192,-101,182,-90,147,-84)
+  oval('#293843',153,-19,33,23);box('#ea642d',125,-25,53,8)
+  c.restore()
+ }
+ oval('#d24426',0,110,102,96);oval('#d3d9d7',0,65,32,18);oval(dark,0,65,24,12)
+ oval('#627584',0,-14,74,60);oval(dark,0,-14,69,55)
+ c.beginPath();c.arc(0,-13,44,2.7,2.7+4.05*v/21);c.lineWidth=6;c.strokeStyle='#defc62';c.stroke()
+ c.fillStyle='white';c.textAlign='center';c.font='italic bold 30px Arial';c.fillText(Math.round(v*3.6),0,-6)
+ c.font='bold 10px Arial';c.fillText('KM/H',0,10);c.restore()
+}
 function scene(){
  const horizon=h*.39,f=h*.82,base=west(pos),slope=(west(pos+22)-base)/22
  function project(s){
- const k=f/Math.max(.1,s-pos+6)
- return [w/2+(west(s)-base-(s-pos)*slope-x)*k,horizon+3*k,k]
+ const k=f/Math.max(.1,s-pos+(cockpit?2.5:6))
+ return [w/2+(west(s)-base-(s-pos)*slope-x)*k,horizon+(cockpit?1.55:3)*k,k]
  }
  let sky=c.createLinearGradient(0,0,0,horizon)
  sky.addColorStop(0,'#5aaaca');sky.addColorStop(1,'#ffe4ba')
@@ -153,7 +237,7 @@ function scene(){
  strip('#ffca4c',3.65,3.76);strip('#f9efdc',-3.8,-3.72)
  if(Math.floor(pos+i)%7<3)strip('#f4ebd9',-.06,.06)
  for(const d of [-1,1])strip(Math.floor((pos+i)/2)%2?'#18222b':'#eee4cf',4*d,4.32*d)
- if(segment%12===0 && segment>pos-4){
+ if(segment%12===0 && segment>pos-(cockpit?1:4)){
  const n=Math.floor((pos+i)/12)
  for(const d of [-1,1]){
  const j=Math.abs(n*7+d*3),height=5+j%5*1.2
@@ -173,6 +257,10 @@ function scene(){
  c.restore()
  }
  }
+ for(const car of cars)if(Math.floor(car.s)===segment&&car.s>pos-1){
+  const [cx,cy,z]=project(car.s)
+  c.save();c.translate(cx+car.l*z,cy);c.scale(z,z);carBody(car.color);c.restore()
+ }
  for(const [s,l] of cones)if(s===Math.floor(pos+i)&&s!==hit){
  if(s<pos-2)continue
  let [cx,cy,q]=project(s);cx+=l*q
@@ -181,7 +269,7 @@ function scene(){
  }
  const end=jobs[index]?.[2]??lengthM
  if(end-pos<150 && end>pos){let [u,t,q]=project(end);box('#ddff6999',u-4*q,t-q,8*q,q);poly('#deff60',u-q,t-4*q,u+q,t-4*q,u,t-3*q)}
- bike()
+ if(cockpit)cockpitView();else bike()
  m.clearRect(0,0,232,348)
  const mx=s=>180-west(s)*1.55,my=s=>22+s/lengthM*304
  m.beginPath();for(const [s] of road)m.lineTo(mx(s),my(s))
@@ -194,7 +282,7 @@ let last=performance.now()
 function frame(now){
  const dt=Math.min(.15,(now-last)/1000);last=now
  for(let i=0;i<5;i++)step(dt/5)
- hud();scene();requestAnimationFrame(frame)
+ updateMotor();hud();scene();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 </script></html>
