@@ -180,6 +180,33 @@
   }
 
  }
+ // Bake stationary geometry once per neighbourhood and material. Retain
+ // independent culling for each block instead of drawing the entire city.
+ function batchStatic(root){
+  root.updateMatrixWorld(true)
+  const sets=new Map()
+  root.traverse(o=>{
+   if(!o.isMesh)return
+   let batch=sets.get(o.material)
+   if(!batch){batch={position:[],normal:[],uv:[]};sets.set(o.material,batch)}
+   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   g.applyMatrix4(o.matrixWorld)
+   for(const attr of ['position','normal','uv']){
+    const values=g.getAttribute(attr).array
+    for(let i=0;i<values.length;i++)batch[attr].push(values[i])
+   }
+   g.dispose()
+  })
+  root.clear()
+  for(const [mat,attrs] of sets){
+   const geometry=new T.BufferGeometry()
+   for(const [name,array] of Object.entries(attrs))
+    geometry.setAttribute(name,new T.Float32BufferAttribute(array,name==='uv'?2:3))
+   geometry.computeBoundingSphere()
+   mesh(root,geometry,mat,0,0,0)
+  }
+ }
+ for(const block of chunks.values())batchStatic(block)
  const lamp=new T.MeshStandardMaterial({color:0x49525a,emissive:0xffcf84})
  const street=[]
  for(let s=4;s<lengthM+40;s+=route?46:20){
@@ -199,6 +226,15 @@
   }
   street.push([s,g])
  }
+ // Street groups share materials, including emissive lights.
+ const sections=new Map()
+ for(const [s,obj] of street){
+  const id=Math.floor(s/80)
+  if(!sections.has(id))sections.set(id,group(city))
+  sections.get(id).add(obj)
+ }
+ street.length=0
+ for(const [id,obj] of sections){batchStatic(obj);street.push([id*80+40,obj])}
  // Route boards are illustrative, not surveyed street furniture.
  for(const [s,label] of route?[[20,stops[route]],[lengthM-110,stops[route+1]]]:[[12,'ट्राफिक चोक'],[190,'बुटवल'],[750,'बुटवल'],[1510,'मिलनचोक']]){
   const board=group(city);board.position.copy(at(s,-5.6));board.rotation.y=yaw(s)
@@ -423,11 +459,26 @@
   for(const z of [-.72,.72])mesh(moto,new T.TorusGeometry(.36,.044,8,22,2.1),black,d*.04,.33,z).rotation.set(.56,Math.PI/2,0)
  }
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
- let width=0,height=0
+ let width=0,height=0,quality=1,samples=0,elapsed=0,fastWindows=0
+ function adapt(ms){
+  if(paused||document.hidden||ms>1000||ms<=0)return
+  elapsed+=ms;samples++
+  if(elapsed<1400)return
+  const average=elapsed/samples
+  elapsed=samples=0
+  fastWindows=average<20?fastWindows+1:0
+  const next=average>39?Math.max(.55,quality-.15):
+   fastWindows>=3?Math.min(1,quality+.15):quality
+  if(next!==quality){
+   quality=next;fastWindows=0;width=0
+   renderer.shadowMap.enabled=quality>.7
+  }
+ }
  function draw(){
+  adapt(performance.now()-lastDraw)
   if(w!==width||h!==height){
    width=w;height=h;cam.aspect=w/h;cam.updateProjectionMatrix()
-   renderer.setPixelRatio(Math.min(1,Math.sqrt(1450000/(w*h))));renderer.setSize(w,h,false)
+   renderer.setPixelRatio(quality*Math.min(1,Math.sqrt(1450000/(w*h))));renderer.setSize(w,h,false)
   }
   const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/1000);lastDraw=now
   if(!paused)walkTime+=dt
@@ -444,7 +495,7 @@
   }
   sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(new V(50,70,30))
   for(const [section,obj] of chunks)obj.visible=section*90<z+205&&(section+1)*90>z-(roam?205:62)
-  for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?164:10)&&s<(roam?z:pos)+164
+  for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+204
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
    const car=cars[i];g.visible=!roam&&car.s>pos-8&&car.s<pos+170
@@ -508,6 +559,7 @@
  function show(active){
   if(!active&&roam)toggleRide()
   $('explore').hidden=!active||!!route
+  lastDraw=performance.now();samples=elapsed=0
   globalThis.drawWorld=active?draw:null
   canvas.hidden=!active;$('city').hidden=active
   mode.textContent=active?'Use 2D':'Use 3D'
