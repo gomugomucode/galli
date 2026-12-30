@@ -17,6 +17,13 @@ assert(index===0&&pos===0&&cash===0)
 keys.w=true;step(.1);assert(v>0)
 paused=true;const saved=pos;step(.1);assert(saved===pos)
 paused=false;keys.s=true;step(.1);assert(v===0)
+$('view').onclick();assert(cockpit)
+$('view').onclick();assert(!cockpit)
+cars=[{s:pos+4.4,l:x,speed:7}]
+keys={w:true};v=20;step(.02)
+assert(v===7&&warning>0)
+assert(cars[0].s-pos>=4.399)
+x=2;step(.02);assert(v>7)
 console.log('Passed',lengthM)
 `)(require('node:assert'))
 
