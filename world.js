@@ -49,9 +49,9 @@
   for(let i=0;i<32000;i++){p.fillStyle=i%2?'#fff1':'#0002';p.fillRect(Math.random()*512,Math.random()*512,2,2)}
   p.fillStyle='#eee5cd';p.fillRect(9,0,6,512);p.fillRect(253,0,7,208);p.fillStyle='#efba52';p.fillRect(495,0,7,512)
  })
- function ribbon(left,right,height,material){
+ function ribbon(left,right,height,material,start=-20,end=lengthM+100){
   const points=[],uv=[],ids=[]
-  for(let s=-20;s<=lengthM+100;s+=2){
+  for(let s=start;s<=end;s+=2){
    let n=points.length/3
    points.push(...at(s,left,height).toArray(),...at(s,right,height).toArray())
    uv.push(0,s/8,1,s/8)
@@ -61,8 +61,66 @@
   g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals()
   mesh(city,g,material,0,0,0)
  }
- ribbon(-4,4,0,new T.MeshLambertMaterial({map:asphalt}))
- ribbon(-7,-4,.055,0xd5c4ac);ribbon(4,7,.055,0xd5c4ac)
+ // Rob Tuytel, Asphalt 02, CC0 https://polyhaven.com/a/asphalt_02
+ const pilot=route===0
+ const pavement=new T.MeshStandardMaterial({roughness:.92,side:T.DoubleSide})
+ const walk=new T.MeshStandardMaterial({color:0xb7afa2})
+ if(pilot){
+  // Separate road paint from the 3m aggregate repeat.
+  let seed=998
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  const wear=texture(1024,2048,p=>{
+   const grad=p.createLinearGradient(0,0,1024,0)
+   for(const [x,c] of [[0,'#b49e7ace'],[.08,'#98806722'],[.25,'#15161633'],[.5,'#796d5912'],[.75,'#15161633'],[.92,'#98806722'],[1,'#b49e7ace']])grad.addColorStop(x,c)
+   p.fillStyle=grad;p.fillRect(0,0,1024,2048)
+   for(const x of [160,365,659,864]){
+    p.fillStyle='#14131811'
+    for(let j=0;j<6;j++)p.fillRect(x-35+rnd()*40,0,30,2048)
+   }
+   for(let k=0;k<18;k++){
+    let x=rnd()*1024,y=rnd()*2048
+    p.beginPath();p.moveTo(x,y)
+    for(let j=0;j<24;j++)p.lineTo(x+=rnd()*16-8,y+=rnd()*9)
+    p.lineWidth=rnd()*2+.6;p.strokeStyle='#211e1b88';p.stroke()
+   }
+   p.fillStyle='#e9e3ccce';p.fillRect(21,0,14,2048)
+   for(let i=0;i<2048;i+=1024)p.fillRect(504,i,16,380)
+   p.fillStyle='#dca64aba';p.fillRect(989,0,14,2048)
+   p.globalCompositeOperation='destination-out'
+   for(let i=0;i<18000;i++)p.fillRect([20,500,985][i%3]+rnd()*24,rnd()*2048,rnd()*3,rnd()*5)
+  })
+  wear.repeat.y=.5
+  const stripe=new T.MeshStandardMaterial({map:wear,transparent:true,depthWrite:false,roughness:.85})
+  const old=new T.MeshLambertMaterial({map:asphalt})
+  ribbon(-4,4,0,old,524)
+  ribbon(-4,4,0,pavement,-20,524)
+  ribbon(-4,4,.003,stripe,-20,524)
+  walk.map=texture(256,256,p=>{
+   p.fillStyle='#817c71';p.fillRect(0,0,256,256)
+   for(let j=0;j<8;j++)for(let i=0;i<4;i++){
+    p.fillStyle='hsl(38,10%,'+(74+rnd()*12)+'%)';p.fillRect(i*64,j*32,63,31)
+   }
+   for(let i=0;i<9500;i++){p.fillStyle='#39291a18';p.fillRect(rnd()*256,rnd()*256,2,2)}
+  })
+  walk.map.repeat.set(2,3)
+  pavement.map=texture(512,512,p=>{
+   p.fillStyle='#52504e';p.fillRect(0,0,512,512)
+   for(let i=0;i<85000;i++){p.fillStyle=i%2?'#fff2':'#0004';p.fillRect(rnd()*512,rnd()*512,1.5,1.5)}
+  })
+  for(const [kind,slot] of [['diff','map'],['nor_gl','normalMap']]){
+   const url='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_'+kind+'_1k.jpg'
+   new T.TextureLoader().load(url,t=>{
+    t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8/3,8/3);t.anisotropy=8
+    if(slot==='map')t.colorSpace=T.SRGBColorSpace
+    pavement[slot]=t;pavement.needsUpdate=true
+   },undefined,()=>console.warn('Asphalt fallback',kind))
+  }
+  pavement.normalScale.set(.48,.48)
+ }else ribbon(-4,4,0,new T.MeshLambertMaterial({map:asphalt}))
+ for(const [a,b] of [[-7,-4],[4,7]]){
+  if(pilot)ribbon(a,b,.055,walk,-20,524)
+  ribbon(a,b,.055,0xd5c4ac,pilot?524:-20)
+ }
  // One repeating window bay for each level of the mapped polygons.
  const windows=texture(128,128,p=>{
   p.fillStyle='#fff7ed';p.fillRect(0,0,128,128)
@@ -126,7 +184,7 @@
  }
  function toggleRide(){
   roam=roam?null:freeRide()
-  streets.visible=!!roam;v=lean=0;paused=auto=riding=false;keys={}
+  if(pilot)streets.material=pavement;streets.visible=!!roam;v=lean=0;paused=auto=riding=false;keys={}
   $('north').textContent=roam?'South ↑':'Traffic Chowk'
   $('south').textContent=roam?'Butwal':'Milanchowk'
   $('explore').textContent=roam?'Back to jobs':'Free ride'
@@ -368,11 +426,12 @@
  })
  mesh(rider,new T.PlaneGeometry(.44,.22),new T.MeshBasicMaterial({map:logo}),0,1.17,.481)
  part(rider,black,0,1.34,.316,.494,.035,.35)
+ renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.enabled=true
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
  Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:135})
  sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.normalBias=.04
+ sun.shadow.normalBias=.024;sun.shadow.bias=-.00018
  city.add(sun.target)
  city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
  const steel=new T.MeshStandardMaterial({color:0xced2da,metalness:.46,roughness:.24})
@@ -397,6 +456,29 @@
  rainGeo.setAttribute('position',new T.BufferAttribute(drops,3))
  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xcde6ff,transparent:true,opacity:.59}))
  rain.frustumCulled=false;city.add(rain)
+ const horizon=new T.Color(),zenith=new T.Color(),ray=new V()
+ const sky=new T.Mesh(new T.SphereGeometry(210,36,20),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,
+  uniforms:{low:{value:horizon},high:{value:zenith},ray:{value:ray},power:{value:0}},
+  vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec3 dir;uniform vec3 low,high,ray;uniform float power;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+  void main(){
+   vec3 d=normalize(dir);float h=max(d.y,0.);
+   vec3 c=mix(low,high,1.-exp(-4.*h));
+   vec2 p=d.xz/(h+.09)*1.6;
+   float n=noise(p)*.52+noise(p*2.13)*.27+noise(p*4.3)*.14+noise(p*9.)*.07;
+   c=mix(c,low*1.25,smoothstep(.49,.75,n)*smoothstep(.02,.23,h)*.78);
+   float a=max(dot(d,ray),0.);
+   c+=vec3(1.,.78,.52)*power*(.44*pow(a,14.)+.64*pow(a,400.)+smoothstep(.99986,.99996,a));
+   gl_FragColor=vec4(c,1.);
+   #include <colorspace_fragment>
+  }`
+ }))
+ sky.renderOrder=-20;city.add(sky)
+ const skyOffset=new V()
  const skyDay=new T.Color(0x94cdfa),skyDusk=new T.Color(0xff9563),skyNight=new T.Color(0x07132e)
  const paintParts=[]
  moto.traverse(o=>{if(o.material===paint(red)){o.material=o.material.clone();paintParts.push(o)}})
@@ -412,6 +494,20 @@
   skyLight.intensity=.24+sunUp*(weather?1.02:1.53)
   sun.intensity=sunUp*(weather ? .45:2.3)
   sun.color.set(0xffe0ba).lerp(skyDusk,twilight)
+  const blend=pilot?clamp((580-(roam?roam.z:pos))/80,0,1):0
+  sky.visible=blend>0
+  horizon.copy(city.background).lerp(new T.Color(0xeddcc5),blend*sunUp*(weather?.25:.72))
+  zenith.copy(city.background).lerp(new T.Color(weather?0x687d92:0x27649c),blend*sunUp*(1-twilight))
+  city.fog.color.copy(horizon);city.fog.density*=1-.22*blend
+  skyLight.color.set(0xfffaff).lerp(new T.Color(0xc4dbff),blend)
+  skyLight.intensity+=blend*(.16-.38*sunUp)
+  sun.intensity+=blend*sunUp*(weather?0:.52)
+  skyOffset.set(50-15*blend,70-blend*(29+32*twilight),30-90*blend)
+  ray.copy(skyOffset).normalize()
+  sky.material.uniforms.power.value=sunUp*blend*(weather?.09:1)
+  pavement.roughness=weather===1?.28:.91
+  pavement.color.set(weather===1?0xaaaeb3:0xffffff)
+  walk.roughness=weather===1?.4:.94
   lamp.emissiveIntensity=(1-sunUp)*2.6
   const active=light===1||(!light&&(sunUp<.75||weather!==0))
   beam.intensity=active?430:0;lens.material.emissiveIntensity=active?3:0
@@ -493,7 +589,7 @@
    body.position.copy(at(s,side*6.28,.06));body.rotation.y=yaw(s)+(Math.cos(phase*.085)<0?Math.PI:0)
    legs[0].rotation.x=.38*Math.sin(phase*5);legs[1].rotation.x=-legs[0].rotation.x
   }
-  sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(new V(50,70,30))
+  sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(skyOffset)
   for(const [section,obj] of chunks)obj.visible=section*90<z+205&&(section+1)*90>z-(roam?205:62)
   for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+204
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
@@ -554,6 +650,7 @@
   cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:driving?3:2.16))
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
   }
+  sky.position.copy(cam.position)
   renderer.render(city,cam)
  }
  function show(active){
