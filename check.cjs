@@ -67,3 +67,20 @@ for(let model=0;model<5;model++)for(let id=0;id<3;id++){
  console.log('All jobs and saves passed',stops[route+1],Math.round(lengthM))
  `)(ensure)
 }
+
+for(const hz of [1,3,5,15,30,60,120,180]){
+ global.location={search:''}
+ new Function('assert','hz',code+`
+ config=[0,1,0,0];riding=auto=true
+ for(let i=0;i<4*hz;i++)advance(1/hz)
+ assert(Math.abs(pos-47.34)<.1,'distance '+pos+' at '+hz)
+ for(let i=0;i<hz;i++)advance(1/hz)
+ assert(stopType==='Signal'&&v===0)
+ for(let i=0;i<4*hz;i++)advance(1/hz)
+ assert(!stopType&&pos>55)
+ const previous=pos
+ advance(5)
+ assert(paused&&pos===previous)
+ `)(ensure,hz)
+}
+console.log('Frame pacing and suspension tests passed')
