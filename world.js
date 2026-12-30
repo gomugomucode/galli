@@ -4,11 +4,11 @@
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
 
- const footprints=await (await fetch('butwal.json')).json()
+ const footprints=route?[]:await (await fetch('butwal.json')).json()
  const city=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.04,250)
  city.background=new T.Color(0x9dd7fb)
  city.fog=new T.FogExp2(0xeadfc9,.0105)
- city.add(new T.HemisphereLight(0xfffaff,0xb0a398,1.8))
+ const skyLight=new T.HemisphereLight(0xfffaff,0xb0a398,1.8);city.add(skyLight)
  const sun=new T.DirectionalLight(0xffe0ba,2.3)
  sun.position.set(50,70,30);city.add(sun)
  const V=T.Vector3,metal=0xc7d4e0,black=0x141b24,red=0xd32d16,amber=0xffae24
@@ -34,10 +34,10 @@
  // Metres, west positive X. The bike travels toward negative Z.
  const south=s=>{let i=1;while(i<road.length-1&&road[i][0]<s)i++
  const t=(s-road[i-1][0])/(road[i][0]-road[i-1][0])
- return (19877-trace[i-1][1]+t*(trace[i-1][1]-trace[i][1]))*.11082}
+ return (trace[0][1]-trace[i-1][1]+t*(trace[i-1][1]-trace[i][1]))*.11082}
  const yaw=s=>-Math.atan2(west(s+6)-west(s-6),south(s+6)-south(s-6))
  const at=(s,l=0,y=0)=>new V(west(s)+l,y,-south(s))
- part(city,0xb7a78f,45,-.18,-790,650,.24,2200)
+ part(city,0xb7a78f,midWest,-.18,-lengthM/2,3600,.24,lengthM+650)
  // Repeating asphalt and edge paint, including a broken lane divider.
  function texture(w,h,draw){
   const el=document.createElement('canvas');el.width=w;el.height=h
@@ -51,7 +51,7 @@
  })
  function ribbon(left,right,height,material){
   const points=[],uv=[],ids=[]
-  for(let s=-20;s<=1700;s+=2){
+  for(let s=-20;s<=lengthM+100;s+=2){
    let n=points.length/3
    points.push(...at(s,left,height).toArray(),...at(s,right,height).toArray())
    uv.push(0,s/8,1,s/8)
@@ -104,7 +104,8 @@
    step(dt){
     if(keys.w)riding=true
     if(keys.s)auto=false
-    v=clamp(v+dt*(keys.s?-14:keys.w||auto?5:-4),0,13)
+    const [power,limit,brakes]=profiles[config[0]]
+    v=clamp(v+dt*(keys.s?-brakes*(config[2]===1 ? .72:1):keys.w||auto?power:-4),0,limit*.62)
     const steer=Number(!!keys.d)-Number(!!keys.a)
     lean+=(steer*Math.min(v/4,1)-lean)*Math.min(dt*8,1)
     this.angle-=steer*dt*1.32
@@ -177,25 +178,40 @@
   }
   blocks.push([ring[0][1],block])
  }
+ const lamp=new T.MeshStandardMaterial({color:0x49525a,emissive:0xffcf84})
  const street=[]
- for(let s=4;s<1630;s+=20){
+ for(let s=4;s<lengthM+40;s+=route?46:20){
   const g=group(city),side=s%40===4?-1:1
   g.position.copy(at(s,side*5));g.rotation.y=yaw(s)
   part(g,0x424851,0,3.4,0,.1,6.8,.1)
   part(g,metal,-side*.8,6.8,0,1.7,.09,.1)
-  part(g,black,-side*1.6,6.72,0,.65,.14,.32)
+  part(g,lamp,-side*1.6,6.72,0,.65,.14,.32)
   part(g,0x674631,-side*10.7,1.5,0,.25,3,.25)
   for(let j=0;j<3;j++)mesh(g,new T.IcosahedronGeometry(1.65,1),[0x427747,0x689747,0x84a44b][j],-side*10.7+j*.55,3.2+j*.64,j*.55)
+  if(route){
+   const n=Math.floor(s/46)
+   for(const d of [-1,1]){
+    const offset=d*46-side*5
+    part(g,[0x8a964c,0xb2a458,0x708344,0xcba458][(n+(d+1))%4],offset,-.067,0,72,.04,45)
+    if((n+d)%3===0){
+     const wall=part(g,facades[n%facades.length],d*21-side*5,3,0,11,6,8)
+     wall.geometry=cube.clone()
+     const uv=wall.geometry.attributes.uv
+     for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*3,uv.getY(j)*2)
+     part(g,0x953e30,d*21-side*5,6,0,11.6,.28,8.6)
+    }
+   }
+  }
   street.push([s,g])
  }
  // Route boards are illustrative, not surveyed street furniture.
- for(const [s,label] of [[12,'ट्राफिक चोक'],[190,'बुटवल'],[750,'बुटवल'],[1510,'मिलनचोक']]){
+ for(const [s,label] of route?[[20,stops[route]],[lengthM-110,stops[route+1]]]:[[12,'ट्राफिक चोक'],[190,'बुटवल'],[750,'बुटवल'],[1510,'मिलनचोक']]){
   const board=group(city);board.position.copy(at(s,-5.6));board.rotation.y=yaw(s)
   part(board,metal,0,1.52,0,.08,3,.08)
   const sign=texture(512,192,p=>{
    p.fillStyle='#056150';p.fillRect(0,0,512,192);p.lineWidth=9;p.strokeStyle='white'
    p.strokeRect(6,6,500,180);p.fillStyle='white';p.font='bold 62px sans-serif';p.textAlign='center'
-   p.fillText(label,256,84);p.font='bold 36px Arial';p.fillText('MILANCHOWK  ↑',256,149)
+   p.fillText(label,256,84);p.font='bold 36px Arial';p.fillText(stops[route+1].toUpperCase()+'  ↑',256,149)
   })
   mesh(board,new T.PlaneGeometry(3.15,1.18),new T.MeshBasicMaterial({map:sign}),0,2.7,.05)
  }
@@ -262,7 +278,7 @@
  const dash=texture(256,96,()=>{}),ctx=dash.image.getContext('2d')
  let reading=-1
  mesh(moto,new T.PlaneGeometry(.218,.088),new T.MeshBasicMaterial({map:dash}),0,1.09,-.485).rotation.x=-.35
- part(moto,0xffffdd,0,.91,-.66,.14,.14,.10,sphere)
+ const lens=part(moto,new T.MeshStandardMaterial({color:0xffffdd,emissive:0xfff4cb}),0,.91,-.66,.14,.14,.10,sphere)
  for(const d of [-1,1]){
   const a=d*.105
   pipe(moto,metal,.031,[a,.33,-.72],[a,1.04,-.49])
@@ -309,6 +325,47 @@
   part(moto,black,.39*side,1.03,-.45,.13,.067,.064)
   pipe(moto,steel,.011,[.31*side,1.05,-.48],[.44*side,1.045,-.52])
  }
+ const beam=new T.SpotLight(0xfff2cd,0,52,.35,.52,1.2)
+ beam.position.set(0,.98,-.86);beam.target.position.set(0,0,-16)
+ moto.add(beam,beam.target)
+ const drops=new Float32Array(900*6)
+ for(let i=0;i<drops.length;i+=6){
+  drops[i]=Math.random()*32-16;drops[i+1]=Math.random()*13;drops[i+2]=Math.random()*32-16
+ }
+ const rainGeo=new T.BufferGeometry()
+ rainGeo.setAttribute('position',new T.BufferAttribute(drops,3))
+ const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xcde6ff,transparent:true,opacity:.59}))
+ rain.frustumCulled=false;city.add(rain)
+ const skyDay=new T.Color(0x94cdfa),skyDusk=new T.Color(0xff9563),skyNight=new T.Color(0x07132e)
+ const paintParts=[]
+ moto.traverse(o=>{if(o.material===paint(red)){o.material=o.material.clone();paintParts.push(o)}})
+ const fairing=part(moto,0xf2b932,0,.93,-.71,.42,.31,.20,sphere)
+ const guard=part(moto,0x018d84,0,.73,-.68,.24,.056,.72)
+ function environment(dt,origin){
+  const [model,time,weather,light]=config
+  const daylight=time===0?Math.cos(clock*Math.PI/240):[0,1,.045,-1][time]
+  const sunUp=clamp((daylight+.18)*2.25,0,1),twilight=1-Math.min(1,Math.abs(daylight)*3.4)
+  city.background.copy(skyNight).lerp(skyDay,sunUp).lerp(skyDusk,twilight*.91)
+  if(weather)city.background.lerp(new T.Color(0xa6b2bf),.46*sunUp)
+  city.fog.color.copy(city.background);city.fog.density=[.0105,.021,.048][weather]
+  skyLight.intensity=.24+sunUp*(weather?1.02:1.53)
+  sun.intensity=sunUp*(weather ? .45:2.3)
+  sun.color.set(0xffe0ba).lerp(skyDusk,twilight)
+  lamp.emissiveIntensity=(1-sunUp)*2.6
+  const active=light===1||(!light&&(sunUp<.75||weather!==0))
+  beam.intensity=active?430:0;lens.material.emissiveIntensity=active?3:0
+  rain.visible=weather===1
+  if(rain.visible){
+   rain.position.copy(origin)
+   for(let i=0;i<drops.length;i+=6){
+    drops[i+1]=(drops[i+1]+13-dt*15)%13
+    drops[i+3]=drops[i]+.055;drops[i+4]=drops[i+1]-.38;drops[i+5]=drops[i+2]+.08
+   }
+   rainGeo.attributes.position.needsUpdate=true
+  }
+  for(const o of paintParts)o.material.color.set([0xd32d16,0x009991,0xf2b932][model])
+  fairing.visible=model===2;guard.visible=model===1
+ }
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
  let width=0,height=0
  function draw(){
@@ -320,6 +377,7 @@
   if(!paused)walkTime+=dt
   const z=roam?roam.z:south(pos),distance=roam?roam.distance:pos
   const origin=roam?new V(roam.u,.07,-z):at(pos,x)
+  environment(paused?0:dt,origin)
   const angle=roam?roam.angle:yaw(pos)
   for(const {body,legs,start,side} of walkers){
    const phase=walkTime+start,s=start+14*Math.sin(phase*.085)
@@ -330,7 +388,7 @@
   }
   sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(new V(50,70,30))
   for(const [s,obj] of blocks)obj.visible=s>z-(roam?194:42)&&s<z+194
-  for(const [s,obj] of street)obj.visible=s>z-(roam?164:10)&&s<z+164
+  for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?164:10)&&s<(roam?z:pos)+164
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
    const car=cars[i];g.visible=!roam&&car.s>pos-8&&car.s<pos+170
@@ -340,7 +398,7 @@
   marker.visible=!roam&&end>pos
   if(marker.visible){marker.position.copy(at(end));marker.rotation.y=yaw(end)}
   if(!paused){
-   const target=(keys.s&&v>0?-.04:0)+.012*Math.sin(distance*1.9)*Math.min(v/6,1)
+   const target=(config[0]===1 ? .7:1)*(keys.s&&v>0?-.04:0)+.012*Math.sin(distance*1.9)*Math.min(v/6,1)
    rate+=dt*(180*(target-bounce)-17*rate);bounce+=rate*dt
   }
   moto.position.copy(origin);moto.position.y+=bounce
@@ -371,7 +429,7 @@
  }
  function show(active){
   if(!active&&roam)toggleRide()
-  $('explore').hidden=!active
+  $('explore').hidden=!active||!!route
   globalThis.drawWorld=active?draw:null
   canvas.hidden=!active;$('city').hidden=active
   mode.textContent=active?'Use 2D':'Use 3D'
