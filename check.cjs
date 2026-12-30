@@ -45,3 +45,24 @@ for(const [a,b,d,e] of [[37,170,45,207],[45,207,12,211],[12,211,-11,212]]){
  for(let t=0;t<=1;t+=.01)ensure(street(a+t*(d-a),b+t*(e-b)))
 }
 console.log('Checked road segments and junction',lanes.length)
+
+const saved=new Map()
+global.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)}
+for(let id=0;id<3;id++){
+ global.location={search:'?ride='+id}
+ new Function('assert',code+`
+ assert(route===${id})
+ assert(trace.every((p,i)=>!i||p[1]<trace[i-1][1]))
+ config=[route,3,1,0]
+ for(let j=0;j<3;j++){
+  $('cruise').onclick()
+  for(let i=0;i<65000&&pos<jobs[j][2];i++)step(.025)
+  assert(pos===jobs[j][2]&&v===0)
+  $('action').onclick()
+  pos=index=cash=0;restore()
+  assert(index===j+1&&pos===jobs[j][2])
+ }
+ assert(cash===(route?1050:380))
+ console.log('All jobs and saves passed',stops[route+1],Math.round(lengthM))
+ `)(ensure)
+}
