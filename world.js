@@ -477,6 +477,35 @@
  part(marker,0xbbf532,0,.018,0,7.8,.02,.8)
 
  const moto=group(city),rider=group(moto),wheels=[]
+ const trim=Array.from({length:3},()=>group(moto))
+ const enamel=[0xc52620,0x00877c,0xefa918]
+ for(let i=0;i<3;i++){
+  const body=trim[i],color=enamel[i]
+  for(const d of [-1,1]){
+   const panel=part(body,color,d*.174,i===2?.673:.754,-.225,.079,i===2?.235:.117,i===1?.26:.33,sphere)
+   panel.rotation.x=i===2?-.48:-.24
+   part(body,black,d*.24,.76,-.19,.019,.052,.163,sphere).rotation.x=-.36
+   if(i===1){
+    pipe(body,iron,.022,[d*.238,.41,-.3],[d*.238,.84,-.34])
+    part(body,black,d*.232,.705,.536,.105,.17,.32)
+    part(body,metal,d*.286,.705,.536,.008,.026,.29)
+   }
+   if(i===2)part(body,color,d*.125,.82,.522,.105,.081,.319,sphere).rotation.x=-.23
+  }
+  if(i!==0)part(body,new T.MeshStandardMaterial({color:0x35495a,transparent:true,opacity:.53}),0,1.105,-.69,.19,i===1?.235:.166,.04,sphere).rotation.x=.39
+ }
+ const plate=texture(256,96,p=>{
+  p.fillStyle='#941d24';p.fillRect(0,0,256,96);p.fillStyle='#fff';p.textAlign='center'
+  p.font='bold 37px sans-serif';p.fillText('लु ८८ प',128,39);p.fillText('१२३४',128,84)
+ })
+ mesh(moto,new T.PlaneGeometry(.213,.093),new T.MeshBasicMaterial({map:plate}),0,.694,.915)
+ for(const wheel of wheels){
+  for(const d of [-1,1]){
+   mesh(wheel,new T.RingGeometry(.074,.131,36),new T.MeshStandardMaterial({color:0x909598,side:T.DoubleSide,metalness:.47}),d*.058,0,0).rotation.y=Math.PI/2
+  }
+ }
+ const shocks=[],sliders=[],arms=[]
+ let foot=1,pitch=0,previousSpeed=0,loadShift=0
  const rubber=0x141519,jacket=0x194050,jeans=0x28354a
  for(const z of [-.72,.72]){
   const wheel=group(moto);wheel.position.set(0,.33,z);wheels.push(wheel)
@@ -496,43 +525,81 @@
  part(moto,red,0,.79,.57,.34,.135,.47).rotation.x=-.18
  const tail=part(moto,new T.MeshStandardMaterial({color:red,emissive:0xff1000}),0,.835,.816,.26,.072,.045)
  part(moto,black,0,.68,.85,.22,.17,.035).rotation.x=-.28
- part(moto,0x971211,0,.665,.88,.2,.114,.025)
+ part(moto,0x971211,0,.694,.89,.2,.114,.025)
  pipe(moto,metal,.075,[.21,.31,.16],[.25,.48,.86])
  pipe(moto,black,.058,[.25,.48,.86],[.25,.49,.90])
  pipe(moto,black,.029,[-.42,1.03,-.45],[.42,1.03,-.45])
- part(moto,black,0,1.07,-.55,.27,.16,.1).rotation.x=-.35
- const dash=texture(256,96,()=>{}),ctx=dash.image.getContext('2d')
+ part(moto,black,0,1.145,-.55,.29,.154,.1).rotation.x=-.35
+ const dash=texture(512,208,()=>{}),ctx=dash.image.getContext('2d')
  let reading=-1
- mesh(moto,new T.PlaneGeometry(.218,.088),new T.MeshBasicMaterial({map:dash}),0,1.09,-.485).rotation.x=-.35
+ mesh(moto,new T.PlaneGeometry(.26,.11),new T.MeshBasicMaterial({map:dash}),0,1.165,-.485).rotation.x=-.35
  const lens=part(moto,new T.MeshStandardMaterial({color:0xffffdd,emissive:0xfff4cb}),0,.91,-.66,.14,.14,.10,sphere)
  for(const d of [-1,1]){
   const a=d*.105
   pipe(moto,metal,.031,[a,.33,-.72],[a,1.04,-.49])
-  pipe(moto,black,.042,[a,.33,-.72],[a,.62,-.626])
-  pipe(moto,black,.04,[a,.33,.72],[a,.42,.04])
+  const slider=pipe(moto,black,.042,[a,.33,-.72],[a,.62,-.626])
+  slider.userData.y=slider.position.y;sliders.push(slider)
+  const arm=pipe(moto,black,.04,[a,.33,.72],[a,.42,.04])
+  arm.userData.angle=arm.rotation.x;arms.push(arm)
   pipe(moto,red,.032,[a,.34,.62],[a,.76,.41])
   pipe(moto,black,.014,[d*.30,1.04,-.48],[d*.47,1.24,-.55])
   part(moto,metal,d*.47,1.24,-.55,.101,.063,.024,sphere)
   part(moto,amber,d*.21,.76,.77,.047,.032,.04,sphere)
-  pipe(rider,jeans,.09,[d*.12,.91,.2],[d*.216,.65,-.14])
-  pipe(rider,jeans,.07,[d*.216,.65,-.14],[d*.204,.36,.14])
-  part(rider,rubber,d*.21,.335,.081,.09,.074,.165,sphere)
-  pipe(rider,jacket,.077,[d*.179,1.316,-.048],[d*.32,1.081,-.114])
-  pipe(rider,jacket,.066,[d*.32,1.081,-.114],[d*.35,1.03,-.44])
-  part(rider,rubber,d*.35,1.04,-.45,.08,.06,.08,sphere)
  }
- part(rider,jacket,0,1.15,.054,.25,.36,.198,sphere).rotation.x=-.34
- part(rider,black,0,1.45,-.08,.12,.13,.12,sphere)
- part(rider,red,0,1.59,-.132,.176,.19,.21,sphere)
- part(rider,0x142134,0,1.598,-.185,.181,.093,.183,sphere)
- part(rider,0xffedc3,0,1.59,-.132,.028,.194,.214,sphere)
- part(rider,black,0,1.178,.313,.49,.473,.31)
- part(rider,amber,0,1.178,.32,.464,.44,.318)
+ // Articulated rider. The upper body rotates around the seat.
+ const upper=group(rider),seat=group(upper)
+ upper.position.set(0,.91,.2);seat.position.copy(upper.position).negate()
+ const limbs=[]
+ function limb(mat,r){
+  const o=part(rider,mat,0,0,0,r,1,r,sphere),axis=new V(0,1,0),dir=new V()
+  return (a,b)=>{
+   dir.subVectors(b,a);o.scale.y=dir.length()*.5+r*.48
+   o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(axis,dir.normalize())
+  }
+ }
+ for(const d of [-1,1]){
+  const thigh=limb(jeans,.102),shin=limb(jeans,.076),arm=limb(jacket,.087),sleeve=limb(jacket,.072)
+  const boot=part(rider,rubber,0,0,0,.078,.072,.151,sphere)
+  const knee=part(rider,black,0,0,0,.082,.098,.085,sphere)
+  const elbow=part(rider,black,0,0,0,.073,.077,.075,sphere)
+  const hand=part(moto,rubber,d*.35,1.045,-.44,.072,.057,.079,sphere)
+  const shoulder=new V(),joint=new V(),hip=new V(d*.11,.91,.19)
+  part(seat,jacket,d*.165,1.307,-.044,.108,.096,.118,sphere)
+  part(seat,0xabb7ae,d*.184,1.36,-.026,.085,.026,.179,sphere)
+  pipe(moto,metal,.019,[d*.15,.312,.12],[d*.275,.312,.12])
+  limbs.push(()=>{
+   shoulder.set(d*.18,.4,-.246).applyQuaternion(upper.quaternion).add(upper.position)
+   joint.lerpVectors(shoulder,hand.position,.53)
+   joint.x+=d*.068;joint.y-=.091;joint.z+=.086
+   elbow.position.copy(joint);arm(shoulder,joint);sleeve(joint,hand.position)
+   const down=d<0?foot:0
+   knee.position.set(d*(.222+.057*down),.644-.15*down,-.14+.11*down)
+   boot.position.set(d*(.214+.112*down),.37-.296*down,.076+.094*down)
+   boot.rotation.x=-.14*(1-down)
+   thigh(hip,knee.position);shin(knee.position,boot.position)
+  })
+ }
+ part(seat,jacket,0,1.142,.045,.225,.311,.16,sphere).rotation.x=-.41
+ part(seat,jeans,0,.928,.174,.206,.112,.16,sphere)
+ part(seat,black,0,1.422,-.09,.093,.131,.095,sphere)
+ const helmet=group(seat)
+ helmet.position.set(0,1.575,-.128)
+ part(helmet,red,0,0,0,.156,.171,.183,sphere)
+ part(helmet,new T.MeshStandardMaterial({color:0x172737,metalness:.34,roughness:.12}),0,.013,-.083,.16,.091,.148,sphere)
+ part(helmet,black,0,-.104,-.08,.147,.061,.14,sphere)
+ part(helmet,0xeee8ca,0,.029,.012,.023,.148,.175,sphere)
+ part(helmet,black,0,.072,.142,.116,.018,.029,sphere)
+ for(const d of [-1,1]){
+  part(helmet,black,d*.154,.01,-.039,.012,.037,.038,sphere)
+  pipe(seat,black,.024,[d*.161,1.34,.015],[d*.193,1.12,.197])
+ }
+ part(seat,black,0,1.178,.313,.49,.473,.31)
+ part(seat,amber,0,1.178,.32,.464,.44,.318)
  const logo=texture(256,128,p=>{
   p.fillStyle='#ffb12a';p.fillRect(0,0,256,128);p.fillStyle='#142134';p.font='italic 900 62px Arial';p.fillText('GALLI',25,86)
  })
- mesh(rider,new T.PlaneGeometry(.44,.22),new T.MeshBasicMaterial({map:logo}),0,1.17,.481)
- part(rider,black,0,1.34,.316,.494,.035,.35)
+ mesh(seat,new T.PlaneGeometry(.44,.22),new T.MeshBasicMaterial({map:logo}),0,1.17,.481)
+ part(seat,black,0,1.34,.316,.494,.035,.35)
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.enabled=true
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
@@ -548,7 +615,7 @@
    const t=i/88
    coil.push(new V(.13*side+.048*Math.cos(t*44),.39+.32*t,.585-.15*t+.045*Math.sin(t*44)))
   }
-  mesh(moto,new T.TubeGeometry(new T.CatmullRomCurve3(coil),90,.009,6,false),steel,0,0,0)
+  shocks.push(mesh(moto,new T.TubeGeometry(new T.CatmullRomCurve3(coil),90,.009,6,false),steel,0,0,0))
   part(moto,black,.39*side,1.03,-.45,.13,.067,.064)
   pipe(moto,steel,.011,[.31*side,1.05,-.48],[.44*side,1.045,-.52])
  }
@@ -588,7 +655,7 @@
  const skyOffset=new V()
  const skyDay=new T.Color(0x94cdfa),skyDusk=new T.Color(0xff9563),skyNight=new T.Color(0x07132e)
  const paintParts=[]
- moto.traverse(o=>{if(o.material===paint(red)){o.material=o.material.clone();paintParts.push(o)}})
+ moto.traverse(o=>{if(o.material===paint(red)&&!trim.includes(o.parent)){o.material=o.material.clone();paintParts.push(o)}})
  const fairing=part(moto,0xf2b932,0,.93,-.71,.42,.31,.20,sphere)
  const guard=part(moto,0x018d84,0,.73,-.68,.24,.056,.72)
  function environment(dt,origin){
@@ -655,12 +722,13 @@
  part(scooter,0x3ccab1,0,.69,-.465,.49,.74,.155).rotation.x=-.14
  part(scooter,0x34414a,0,.34,-.11,.53,.084,.73)
  part(scooter,0x3ccab1,0,.987,-.54,.32,.12,.138,sphere)
- const helmet=group(rider)
- for(const o of rider.children.slice())if(o.position.y>1.53)helmet.add(o)
  for(const d of [-1,1]){
   pipe(moto,metal,.021,[d*.17,.44,.04],[d*.17,.74,.49])
   pipe(moto,black,.023,[d*.15,.42,.16],[d*.15,.86,-.38])
-  for(const z of [-.72,.72])mesh(moto,new T.TorusGeometry(.36,.044,8,22,2.1),black,d*.04,.33,z).rotation.set(.56,Math.PI/2,0)
+ }
+ for(const z of [-.72,.72]){
+  const fender=mesh(moto,new T.CylinderGeometry(.423,.423,.174,36,1,true,-1.12,2.24),new T.MeshStandardMaterial({color:black,side:T.DoubleSide}),0,.33,z)
+  fender.rotation.set(-Math.PI/2,0,Math.PI/2)
  }
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
  let width=0,height=0,quality=1,samples=0,elapsed=0,fastWindows=0
@@ -708,23 +776,54 @@
   const end=jobs[index]?.[2]
   marker.visible=!roam&&end>pos
   if(marker.visible){marker.position.copy(at(end));marker.rotation.y=yaw(end)}
+  const model=config[0],scale=model===3?.82:1
+  trim.forEach((o,i)=>o.visible=i===model)
   if(!paused){
-   const target=(config[0]===1 ? .7:1)*(keys.s&&v>0?-.04:0)+.012*Math.sin(distance*1.9)*Math.min(v/6,1)
-   rate+=dt*(180*(target-bounce)-17*rate);bounce+=rate*dt
+   const smooth=1-Math.exp(-dt*9)
+   const accel=clamp((v-previousSpeed)/Math.max(dt,.008),-12,8)
+   loadShift+=(accel-loadShift)*smooth
+   const travel=[1,1.28,.7,.86,1][model]
+   const target=travel*(.008*Math.sin(distance*1.94)+.005*Math.sin(distance*4.1))*Math.min(1,v/5)
+   rate+=dt*(175*(target-bounce)-17*rate);bounce+=rate*dt
+   pitch+=((loadShift*.0034+rate*.056)*travel-pitch)*smooth
+   foot+=(clamp(1-v/2.4,0,1)-foot)*smooth
   }
+  previousSpeed=v
   moto.position.copy(origin);moto.position.y+=bounce
-  for(const wheel of wheels)wheel.position.y=.33-bounce
-  moto.rotation.x=keys.s&&v>0?-.025:0
-  ;moto.rotation.order='YXZ'
-  moto.rotation.y=angle-lean*.1;moto.rotation.z=-lean*.26
+  moto.rotation.order='YXZ'
+  moto.rotation.set(pitch,angle-lean*.1,-lean*.26)
+  for(const wheel of wheels){
+   const dz=wheel.position.z
+   wheel.position.y=(.33*scale-bounce+dz*Math.sin(pitch))/Math.cos(pitch)
+   wheel.scale.setScalar(scale);wheel.rotation.x=-distance/(.33*scale)
+  }
+  const frontTravel=wheels[0].position.y-.33,rearTravel=wheels[1].position.y-.33
+  for(const o of sliders)o.position.y=o.userData.y+frontTravel
+  for(const o of shocks){o.scale.y=1-rearTravel/.32;o.position.y=.71*(1-o.scale.y)}
+  for(const o of arms){o.position.y=.375+rearTravel*.5;o.rotation.x=o.userData.angle-rearTravel/.68}
+  upper.rotation.set((model===2?-.17:model===1?.06:0)+loadShift*.006-v*.002,-lean*.065,-lean*.095)
+  upper.position.y=.91+.004*Math.sin(walkTime*3)-bounce*.35
+  helmet.rotation.set(-upper.rotation.x*.75-pitch,-lean*.33,lean*.1)
+  for(const pose of limbs)pose()
   tail.material.emissiveIntensity=keys.s?3:.55
   shade.position.copy(origin);shade.position.y+=.009;shade.rotation.y=angle
-  for(const wheel of wheels)wheel.rotation.x=-distance/.33
-  if(reading!==Math.round(v*3.6)){
-   reading=Math.round(v*3.6)
-   ctx.fillStyle='#a6dbc6';ctx.fillRect(0,0,256,96);ctx.fillStyle='#132d35'
-   ctx.font='bold 84px monospace';ctx.fillText(reading,36,79)
-   ctx.font='bold 28px Arial';ctx.fillText('KM/H',160,72);dash.needsUpdate=true
+  const speed=Math.round(v*3.6),gear=model===3?'D':speed<2?'N':Math.min(6,1+Math.floor(speed/18))
+  const rpm=Math.round((speed<2?1300:model===3?2400+speed*75:1800+speed*320/gear)/100)
+  const label=[model,speed,gear,rpm,Math.round(fuel)].join('/')
+  if(reading!==label){
+   reading=label
+   const accent=['#ff7855','#65eac5','#ffd258','#65eac5','#fff'][model]
+   ctx.fillStyle='#0b151f';ctx.fillRect(0,0,512,208)
+   for(let j=0;j<30;j++){
+    ctx.fillStyle=j*3>rpm?'#293742':j>24?'#ff4738':accent
+    ctx.fillRect(18+j*16,18,12,18)
+   }
+   ctx.fillStyle='#eefafa';ctx.font='bold 112px monospace';ctx.fillText(String(speed).padStart(3,'0'),14,145)
+   ctx.font='bold 28px Arial';ctx.fillText('km/h',230,141)
+   ctx.fillStyle=accent;ctx.font='bold 80px Arial';ctx.fillText(gear,398,143)
+   ctx.font='bold 24px Arial';ctx.fillText('GEAR',390,69)
+   ctx.fillText(rpm*100+' RPM',20,188);ctx.fillText('FUEL '+Math.round(fuel)+'%',315,188)
+   dash.needsUpdate=true
   }
   for(const {s,g,lamp} of stops3d){
    g.visible=!roam&&s-pos<155&&s-pos>-10
@@ -743,13 +842,7 @@
   beam.position.z=driving?-2.05:-.86
   shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
-  rider.rotation.z=-lean*.065
-  rider.rotation.x=keys.s&&v>0?-.058:-.025*v/25
-  rider.position.y=.009*Math.sin(distance*1.6)*Math.min(v/5,1)
-  helmet.rotation.y=-lean*.18
-  for(const wheel of wheels)wheel.scale.setScalar(config[0]===3 ? .82:1)
-  if(config[0]===3)for(const wheel of wheels)wheel.position.y-=.055
-  const back=cockpit ? .27 : driving?6.3:4.2
+  const back=cockpit ? .18 : driving?6.3:3.48
   if(roam){
    const facing=new V(-Math.sin(angle),0,-Math.cos(angle))
    cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:driving?3.05:2.23
@@ -758,6 +851,7 @@
   cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:driving?3:2.16))
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
   }
+  if(cockpit&&!driving){cam.position.y+=bounce*.42;cam.rotateX(-.074);cam.rotateZ(-lean*.058)}
   sky.position.copy(cam.position)
   renderer.render(city,cam)
  }
