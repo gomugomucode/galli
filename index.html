@@ -35,14 +35,14 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
-<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><button id="explore" hidden>Free ride</button></section>
+<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button></section>
 <section id="nav"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span></section>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
-<label>Bike<select id="vehicle"><option>Street 150 · Red</option><option>Trail 200 · Teal</option><option>Sport 250 · Gold</option></select></label>
+<label>Vehicle<select id="vehicle"><option>Street 150 · Red</option><option>Trail 200 · Teal</option><option>Sport 250 · Gold</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
@@ -108,16 +108,39 @@ $('horn').onclick=()=>{
 }
 const cones=Array.from({length:16},(_,i)=>[74+(route?lengthM/17:94)*i,[-.3,2,-2,0][i%4]])
 let roam=null
-const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8]]
+const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8],[4.7,17,12,12],[4.3,26,12,6]]
 const saveKey='galli-v5-'+route
 const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 const options=['vehicle','timePick','weatherPick','lightPick']
-let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===1?3:2))
+let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===0?4:i===1?3:2))
 function clampChoice(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
+let fuel=100,wait=0,stopType='',lastStop=-1
+const controls=[
+ [55,'Signal'],[116,'Petrol'],[Math.round(lengthM*.32),'Police'],[Math.round(lengthM*.47),'Petrol'],[Math.round(lengthM*.69),'Signal'],[Math.round(lengthM*.83),'Petrol']
+]
+function service(){
+ if(stopType==='Petrol')fuel=100
+ else if(fuel<=0)fuel=22
+ else return
+ stopType='';wait=0;persist();hud()
+}
+$('service').onclick=service
+function consume(metres){
+ fuel=Math.max(0,fuel-metres*[1,.91,1.18,.7,1.3][config[0]]/Math.max(22,lengthM/123))
+ if(!fuel){v=0;auto=false}
+}
+function roadRules(dt){
+ if(!fuel)return true
+ if(!stopType)return false
+ if(stopType==='Petrol')return true
+ wait-=dt
+ if(wait<=0){wait=0;stopType='';return false}
+ return true
+}
 let clock=0,saveTimer=0
 function persist(){
  try{
- localStorage.setItem(saveKey,JSON.stringify({index,pos,x,clock}))
+ localStorage.setItem(saveKey,JSON.stringify({index,pos,x,clock,fuel,lastStop,stopType,wait}))
  localStorage.setItem('galli-options',JSON.stringify(config))
  return true
  }catch{return false}
@@ -128,6 +151,11 @@ function restore(){
  index=clampChoice(state.index,3)
  pos=Math.max(jobs[index-1]?.[2]||0,Math.min(state.pos,jobs[index]?.[2]??lengthM))
  cash=jobs.slice(0,index).reduce((sum,j)=>sum+j[3],0)
+ if(Number.isFinite(state.fuel))fuel=Math.min(100,Math.max(0,state.fuel))
+ if(controls.some(([s])=>s===state.lastStop)&&state.lastStop<=pos)lastStop=state.lastStop
+ if(pos===lastStop&&controls.some(([s,t])=>s===pos&&t===state.stopType)){
+  stopType=state.stopType;wait=Math.max(0,Math.min(4,Number(state.wait)||0))
+ }
  if(Number.isFinite(state.x))x=Math.max(-3,Math.min(3,state.x))
  if(Number.isFinite(state.clock))clock=state.clock%480
  }
@@ -153,12 +181,22 @@ if(globalThis.addEventListener){restore();addEventListener('pagehide',persist)}
 function hud(){
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
  $('cash').textContent='Rs '+cash
+ const next=controls.find(([s])=>s>pos)
+ $('meter').textContent='Fuel '+Math.ceil(fuel)+'%'+(roam?'':stopType?' · '+stopType+(wait?' '+Math.ceil(wait)+'s':''):next?' · '+next[1]+' '+Math.ceil(next[0]-pos)+'m':'')
+ $('service').hidden=paused||!!fuel&&(roam||stopType!=='Petrol')
+ $('service').textContent=!roam&&stopType==='Petrol'?'Refuel free · F':'Reserve fuel · F'
  $('speed').textContent=Math.round(v*3.6)
  $('pause').textContent=paused?'Resume':'Pause'
  $('cruise').classList.toggle('lit',auto)
  $('stage').textContent=done?'DELIVERED / 3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
  $('tip').textContent=done?stops[route]+' → '+stops[route+1]:at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
+ if(!roam&&stopType&&!paused){
+  $('name').textContent=stopType==='Police'?'Police check':stopType==='Signal'?'Red light':'Petrol station'
+  $('tip').textContent=stopType==='Petrol'?'Fill up to continue':'Auto stop · '+Math.ceil(wait)+' s'
+  $('action').hidden=true
+  return
+ }
  if(roam){
   $('stage').textContent='BUTWAL / FREE RIDE'
   $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
@@ -171,7 +209,7 @@ function hud(){
 }
 $('action').onclick=()=>{
  if(paused)paused=false
- else if(index===3){pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
+ else if(index===3){fuel=100;lastStop=-1;stopType="";pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
  else if(pos>=jobs[index][2]){cash+=jobs[index++][3];riding=false;auto=false}
  else riding=true
  persist();hud()
@@ -179,7 +217,7 @@ $('action').onclick=()=>{
 $('pause').onclick=()=>{paused=!paused;keys={};hud()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if($('panel').open)return;keys[key(e)]=true;if(!e.repeat)({p:$('pause'),c:$('view'),h:$('horn')})[key(e)]?.click()}
+onkeydown=e=>{if($('panel').open)return;keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),h:$('horn'),f:$('service')})[key(e)]?.click()}
 onkeyup=e=>keys[key(e)]=false
 onblur=()=>{keys={};if(riding)paused=true;updateMotor();hud()}
 for(const el of document.querySelectorAll('[data-k]')){
@@ -189,7 +227,11 @@ for(const el of document.querySelectorAll('[data-k]')){
 const clamp=(z,a,b)=>Math.max(a,Math.min(b,z))
 function step(dt){
  if(paused)return
- if(roam)return roam.step(dt)
+ if(roam){
+  if(!fuel)return
+  const start=roam.distance;roam.step(dt);consume(roam.distance-start);return
+ }
+ if(roadRules(dt))return
  if(index===3)return
  if(keys.w)riding=true
  if(!riding)return
@@ -212,6 +254,12 @@ function step(dt){
    pos=Math.max(before,car.s-4.4)
   }
  }
+ for(const [s,t] of controls){
+  if(before<s&&pos>=s&&s>lastStop){
+   pos=s;lastStop=s;stopType=t;wait=t==='Signal'?4:t==='Police'?2:0;v=0;break
+  }
+ }
+ consume(pos-before)
  if(pos===end){v=0;auto=false}
 }
 function box(color,...r){c.fillStyle=color;c.fillRect(...r)}
@@ -341,7 +389,9 @@ function scene(){
  }
  const end=jobs[index]?.[2]??lengthM
  if(end-pos<150 && end>pos){let [u,t,q]=project(end);box('#ddff6999',u-4*q,t-q,8*q,q);poly('#deff60',u-q,t-4*q,u+q,t-4*q,u,t-3*q)}
- if(cockpit)cockpitView();else bike()
+ if(cockpit)cockpitView()
+ else if(config[0]===4){c.save();c.translate(w/2,h*.8);c.scale(h*.19,h*.19);carBody('#2682de');c.restore()}
+ else bike()
  }else drawWorld()
  if(roam)return roam.map()
  m.clearRect(0,0,232,348)
@@ -353,12 +403,12 @@ function scene(){
  }
 }
 const offset=road.map(p=>p[1]),midWest=(Math.min(...offset)+Math.max(...offset))/2,mapScale=180/Math.max(1,Math.max(...offset)-Math.min(...offset))
-let last=performance.now()
+let last=performance.now(),lastHud=-100
 function frame(now){
  const dt=Math.min(.15,(now-last)/1000);last=now
  if(!paused&&riding){clock=(clock+dt)%480;saveTimer+=dt;if(saveTimer>2){persist();saveTimer=0}}
  for(let i=0;i<5;i++)step(dt/5)
- updateMotor();hud();scene();requestAnimationFrame(frame)
+ updateMotor();if(now-lastHud>80){hud();lastHud=now}scene();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 </script><script src="world.js"></script></html>
