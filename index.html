@@ -27,11 +27,11 @@ aside button{padding:9px;font-size:12px}
 @media(max-width:650px){aside{bottom:75px}}
 @media(max-height:460px){aside{left:3%;right:auto;bottom:70px}}
 </style>
-<canvas id="city"></canvas>
+<canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>BUTWAL / NEPAL</small><span id="cash"></span><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
 <section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button></section>
 <section id="nav">Traffic Chowk<canvas id="map" width="232" height="348"></canvas>Milanchowk</section>
-<aside><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
+<aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <script>
@@ -215,6 +215,7 @@ function cockpitView(){
  c.font='bold 10px Arial';c.fillText('KM/H',0,10);c.restore()
 }
 function scene(){
+ if(!globalThis.drawWorld){
  const horizon=h*.39,f=h*.82,base=west(pos),slope=(west(pos+22)-base)/22
  function project(s){
  const k=f/Math.max(.1,s-pos+(cockpit?2.5:6))
@@ -270,6 +271,7 @@ function scene(){
  const end=jobs[index]?.[2]??lengthM
  if(end-pos<150 && end>pos){let [u,t,q]=project(end);box('#ddff6999',u-4*q,t-q,8*q,q);poly('#deff60',u-q,t-4*q,u+q,t-4*q,u,t-3*q)}
  if(cockpit)cockpitView();else bike()
+ }else drawWorld()
  m.clearRect(0,0,232,348)
  const mx=s=>180-west(s)*1.55,my=s=>22+s/lengthM*304
  m.beginPath();for(const [s] of road)m.lineTo(mx(s),my(s))
@@ -285,4 +287,4 @@ function frame(now){
  updateMotor();hud();scene();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-</script></html>
+</script><script src="world.js"></script></html>
