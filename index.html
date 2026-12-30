@@ -62,11 +62,12 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 </dialog>
 <dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
-<label>Vehicle<select id="vehicle"><option>Street 150 · Red</option><option>Trail 200 · Teal</option><option>Sport 250 · Gold</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
+<label>Vehicle<select id="vehicle"><option>Street cruiser</option><option>Trail bike</option><option>Sport bike</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
 <div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
 // Southbound OSRM trace, longitude and latitude offsets in microdegrees from 83.46 E, 27.68 N.
@@ -534,4 +535,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=11"></script></html>
+</script><script src="world.js?v=12"></script></html>
