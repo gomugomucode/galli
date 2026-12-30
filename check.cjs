@@ -29,3 +29,19 @@ console.log('Passed',lengthM)
 
 
 
+
+const world=require('node:fs').readFileSync('world.js','utf8')
+const lanes=JSON.parse(world.split('const lanes=')[1].split('\n')[0])
+const verifyRoad=new Function('lanes','clamp',world.slice(world.indexOf('function onStreet'),world.indexOf('function freeRide'))+';return onStreet')
+const street=verifyRoad(lanes,(n,l,h)=>Math.max(l,Math.min(n,h)))
+const ensure=require('node:assert')
+ensure(street(0,0)&&!street(500,500))
+for(const [a,b,d,e] of lanes){
+ ensure(Number.isFinite(a+b+d+e))
+ ensure(street((a+d)/2,(b+e)/2))
+}
+// Turn off the highway onto a local road.
+for(const [a,b,d,e] of [[37,170,45,207],[45,207,12,211],[12,211,-11,212]]){
+ for(let t=0;t<=1;t+=.01)ensure(street(a+t*(d-a),b+t*(e-b)))
+}
+console.log('Checked road segments and junction',lanes.length)
