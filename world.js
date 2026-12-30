@@ -11,11 +11,11 @@
  city.add(new T.HemisphereLight(0xfffaff,0xb0a398,1.8))
  const sun=new T.DirectionalLight(0xffe0ba,2.3)
  sun.position.set(50,70,30);city.add(sun)
- const V=T.Vector3,metal=0x88969f,black=0x141b24,red=0xd32d16,amber=0xffae24
+ const V=T.Vector3,metal=0xc7d4e0,black=0x141b24,red=0xd32d16,amber=0xffae24
  const mats=new Map()
  function paint(color){
   if(typeof color==='object')return color
-  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:color===red ? .24:.62,metalness:color===metal ? .65:.1}))
+  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:color===red ? .24:.62,metalness:color===metal ? .43:.1}))
   return mats.get(color)
  }
  function mesh(parent,g,color,a,b,d){
@@ -73,6 +73,75 @@
   p.fillStyle='#ad9680';p.fillRect(14,98,100,7)
  })
  const facades=[0xf9cea4,0xddd7ca,0xf49868,0x9bcac9,0xeeb85a,0xebb7a1].map(color=>new T.MeshLambertMaterial({map:windows,color,side:T.DoubleSide}))
+ // OSM roads clipped to the local play area, in metres west and south.
+ const lanes=[[24,1562,-48,1563,4],[-48,1563,-87,1563,4],[-87,1563,-125,1563.5,4],[160.4,-35,159,-20,4],[159,-20,151,44,4],[151,44,151,46,4],[151,46,148,62,4],[148,62,140,103,4],[140,103,136,111,4],[136,111,130,123,4],[130,123,121,132,4],[121,132,110,138,4],[110,138,93,145,4],[37,170,45,207,4],[45,207,56,276,4],[56,276,65,349,4],[65,349,65,430,4],[65,430,67,528,4],[67,528,67,592,4],[67,592,68,627,4],[68,627,68,697,4],[68,697,69,769,4],[69,769,70,807,4],[70,807,70,827,4],[70,827,71,856,4],[71,856,72,941,4],[72,941,73,993,4],[73,993,73,995,4],[73,995,73,1012,4],[73,1012,73,1159,4],[73,1159,73,1226,4],[73,1226,75,1261,4],[75,1261,77,1319,4],[77,1319,80,1453,4],[80,1453,81,1487,4],[81,1487,82,1538,4],[82,1538,82,1539,4],[82,1539,82,1548,4],[82,1548,82,1552,4],[37,113,34,96,4],[34,96,14,-1,4],[14,-1,6.3,-35,4],[67,171,70,166,4],[70,166,70,161,4],[70,161,69,156,4],[69,156,67,152,4],[67,152,63,149,4],[63,149,61,147,4],[61,147,59,146,4],[59,146,54,145,4],[54,145,49,145,4],[49,145,45,147,4],[45,147,41,150,4],[41,150,38,154,4],[38,154,36,158,4],[36,158,36,164,4],[36,164,37,170,4],[37,170,41,175,4],[41,175,46,178,4],[46,178,52,179,4],[52,179,58,179,4],[58,179,63,178,4],[63,178,67,171,4],[22,117,26,129,4],[26,129,31,141,4],[31,141,36,158,4],[192,477.3,128,479,2.9],[128,479,87,480,2.9],[87,480,77,481,2.9],[14,-1,18.5,-35,2.9],[82,1567,82,1574,4],[82,1574,83,1580,4],[83,1580,83,1588,4],[83,1588,83.6,1610,4],[93,145,63,149,4],[-125,1214.9,-119,1217,2.9],[-119,1217,-76,1227,2.9],[-76,1227,-45,1233,2.9],[-45,1233,-29,1235,2.9],[-29,1235,-14,1233,2.9],[-14,1233,31,1228,2.9],[31,1228,65,1226,2.9],[65,1226,73,1226,2.9],[86,1012,73,1012,2.9],[73,1012,63,1011,2.9],[63,1011,-82,1007,2.9],[-82,1007,-124,1013,2.9],[-124,1013,-125,1013.4,2.9],[-83,1445,-125,1437.9,2.9],[-125,1317.3,-114,1319,2.9],[-114,1319,-55,1324,2.9],[-55,1324,-15,1327,2.9],[-15,1327,-11,1327,2.9],[-11,1327,26,1324,2.9],[26,1324,67,1321,2.9],[67,1321,77,1319,2.9],[77,1319,92,1316,2.9],[59,146,48,135,4],[48,135,37,113,4],[70,166,86,160,4],[-38,-35,-38,-27,2.9],[-38,-27,-39,33,2.9],[-39,33,-37,83,2.9],[-37,83,-39,134,2.9],[-39,134,-44,203,2.9],[-44,203,-45,248,2.9],[-45,248,-47,286,2.9],[-47,286,-46,322,2.9],[-46,322,-46,360,2.9],[-72.5,-35,-72,-25,2.9],[-72,-25,-70,5,2.9],[-70,5,-68,57,2.9],[-68,57,-73,200,2.9],[-73,200,-74,243,2.9],[-74,243,-80,268,2.9],[-80,268,-91,296,2.9],[-91,296,-110,331,2.9],[-110,331,-125,363,2.9],[45,207,12,211,2.9],[12,211,-11,212,2.9],[-11,212,-44,203,2.9],[-44,203,-73,200,2.9],[-73,200,-119,198,2.9],[-119,198,-125,197.5,2.9],[-74,243,-110,241,2.9],[-110,241,-125,238.7,2.9],[10,356,12,211,2.9],[12,211,26,129,2.9],[-70,5,-116,12,2.9],[-116,12,-125,13.2,2.9],[-38,-27,-69,-27,2.9],[-69,-27,-72,-25,2.9],[-72,-25,-125,-22.2,2.9],[-116,12,-111,42,2.9],[-111,42,-110,61,2.9],[-110,61,-111,78,2.9],[-111,78,-113,108,2.9],[-113,108,-113,113,2.9],[-113,113,-111,130,2.9],[-111,130,-113,161,2.9],[-113,161,-119,198,2.9],[127,570,151,571,2],[151,571,156,566,2],[156,566,166,540,2],[166,540,170,528,2],[170,528,174,520,2],[-76,1227,-70,1185,2.9],[-70,1185,-67,1163,2.9],[-67,1163,-67,1132,2.9],[-67,1132,-71,1090,2.9],[-71,1090,-74,1058,2.9],[-74,1058,-76,1047,2.9],[-76,1047,-82,1007,2.9],[192,508.8,127,513,2],[192,519.4,174,520,2],[174,520,127,522,2],[-125,1011.2,-124,1013,2.9],[78,589,87,589,2],[87,589,126,587,2],[126,587,129,674,2],[129,674,156,686,2],[156,686,175,682,2],[175,682,182,671,2],[182,671,178,592,2],[178,592,192,555.6,2],[87.5,-35,86,-25,2.9],[86,-25,81,36,2.9],[81,36,70,132,2.9],[70,132,61,147,2.9],[166,540,127,541,2],[192,496.8,127,501,2],[-97,1145,-96,1083,2.9],[-96,1083,-99,1059,2.9],[-99,1059,-98,1051,2.9],[-98,1051,-94,1050,2.9],[-94,1050,-76,1047,2.9],[-11,1327,-12,1349,2.9],[-12,1349,-31,1446,2.9],[-114,1319,-116,1264,2.9],[-116,1264,-119,1251,2.9],[-119,1251,-123,1239,2.9],[-123,1239,-119,1217,2.9],[120,1023,192,1022.2,2.9],[192,987.1,144,986,2.9],[-46,1454,-48,1563,2.9],[192,1483.2,100,1486,2.9],[100,1486,96,1487,2.9],[96,1487,81,1487,2.9],[96,1452,100,1452,2.9],[100,1452,192,1448.7,2.9],[-125,1579.7,-87,1580,2],[82,827,89,827,2.9],[89,827,192,825.9,2.9],[84,906,90,906,2.9],[90,906,94,906,2.9],[94,906,192,906,2.9],[83,856,89,856,2.9],[89,856,192,856.5,2.9],[76,348,65,349,2.9],[65,349,43,355,2.9],[43,355,29,356,2.9],[29,356,10,356,2.9],[10,356,-46,360,2.9],[-46,360,-60,363,2.9],[-60,363,-125,363,2.9],[97,1610,97,1580,4],[97,1580,96,1569,4],[96,1569,97,1566,4],[192,1330.6,187,1330,2.9],[187,1330,161,1330,2.9],[161,1330,133,1331,2.9],[133,1331,106,1330,2.9],[106,1330,98,1330,2.9],[98,1330,92,1329,2.9],[127,570,127,541,2],[127,541,127,530,2],[127,530,127,522,2],[127,522,127,513,2],[127,513,127,501,2],[127,501,127,491,2],[127,491,127,489,2],[127,489,128,479,2],[83,1580,79,1582,2],[79,1582,73,1591,2],[73,1591,72.2,1610,2],[146,131,139,138,2],[139,138,126,147,2],[126,147,111,157,2],[111,157,97,162,2],[97,162,88,168,2],[88,168,72,182,2],[72,182,70,188,2],[70,188,69,197,2],[69,197,69,203,2],[69,203,71,222,2],[71,222,80,301,2],[80,301,86,449,2],[86,449,87,480,2],[87,480,86,490,2],[86,490,87,589,2],[87,589,89,807,2],[89,807,89,827,2],[89,827,89,856,2],[89,856,94,906,2],[94,906,95,956,2],[95,956,95,977,2],[95,977,91,1000,2],[91,1000,95,1207,2],[95,1207,97,1284,2],[97,1284,98,1330,2],[98,1330,101,1381,2],[101,1381,100,1452,2],[100,1452,100,1477,2],[100,1477,100,1486,2],[100,1486,103,1548,2],[103,1548,103,1571,2],[103,1571,104,1580,2],[104,1580,105,1590,2],[105,1590,105.8,1610,2],[86,995,84,906,4],[84,906,83,856,4],[83,856,82,827,4],[82,827,81,807,4],[81,807,80,795,4],[80,795,78,589,4],[78,589,77,496,4],[77,496,77,491,4],[77,491,77,481,4],[77,481,76,449,4],[76,449,76,417,4],[76,417,76,389,4],[76,389,76,348,4],[76,348,75,328,4],[75,328,70,293,4],[70,293,68,285,4],[68,285,61,242,4],[61,242,56,205,4],[56,205,58,192,4],[58,192,63,178,4],[82,1552,81,1556,4],[81,1556,81,1560,4],[81,1560,81,1565,4],[81,1565,82,1567,4],[82,1567,86,1568,4],[86,1568,89,1568,4],[89,1568,92,1568,4],[92,1568,94,1567,4],[94,1567,97,1566,4],[97,1553,94,1551,4],[94,1551,90,1551,4],[90,1551,85,1551,4],[85,1551,82,1552,4],[82,1552,79,1553,4],[79,1553,72,1554,4],[72,1554,62,1556,4],[62,1556,52,1557,4],[52,1557,34,1558,4],[34,1558,24,1562,4],[24,1562,35,1565,4],[35,1565,55,1565,4],[55,1565,61,1565,4],[61,1565,69,1565,4],[69,1565,75,1566,4],[75,1566,82,1567,4],[73,993,86,995,2.9],[86,995,91,1000,2.9],[91,1000,120,1023,2.9],[120,1023,189,1080,2.9],[189,1080,192,1082.4,2.9],[192,56.3,185,54,2.9],[185,54,161,47,2.9],[161,47,151,46,2.9],[159,-20,124,-20,2.9],[124,-20,86,-25,2.9],[151,46,141,43,2.9],[141,43,131,41,2.9],[131,41,100,38,2.9],[192,1283.9,142,1283,2.9],[142,1283,97,1284,2.9],[97,1284,91,1284,2.9],[90,1206,95,1207,2.9],[95,1207,122,1207,2.9],[122,1207,192,1203.9,2.9],[192,1079.9,189,1080,2.9],[-21,627,-21,615,2.9],[-21,615,-24,580,2.9],[-29,531,-37,425,2.9],[-37,425,-41,391,2.9],[-41,391,-43,372,2.9],[-43,372,-45,363,2.9],[-45,363,-46,360,2.9],[-29,531,-65,531,2.9],[-65,531,-125,524.9,2.9],[-29,531,67,528,2.9],[-29,531,-24,580,2.9],[100,38,90,37,2.9],[90,37,81,36,2.9],[97,1566,97,1560,4],[97,1560,97,1556,4],[97,1556,97,1553,4],[97,1553,96,1551,4],[96,1551,95,1495,4],[95,1495,96,1487,4],[64,1044,-76,1047,2],[11,1082,-71,1090,2],[73,1159,65,1160,2],[65,1160,-26,1166,2],[-15,1261,-15,1327,2.9],[-113,113,-125,115,2.9],[63,1011,64,1044,2],[64,1044,65,1160,2],[65,1160,65,1226,2],[65,1226,67,1321,2],[67,1321,72,1546,2],[187,1330,182,1376,2.9],[192,1114.5,146,1119,2.9],[-7.8,-35,0,0,4],[0,0,17,99,4],[17,99,22,117,4],[86,160,111,152,4],[111,152,124,142,4],[124,142,140,130,4],[140,130,147,115,4],[147,115,150,107,4],[150,107,159,59,4],[159,59,161,47,4],[161,47,169,-24,4],[169,-24,170.4,-35,4],[76,449,86,449,2],[86,449,192,441.4,2],[192,360.8,176,358,2],[176,358,179,307,2],[179,307,175,299,2],[175,299,167,293,2],[192,-22.3,169,-24,2.9],[192,141.8,190,142,2.9],[190,142,180,140,2.9],[180,140,153,133,2.9],[153,133,146,131,2.9],[146,131,140,130,2.9],[96,1487,96,1452,4],[96,1452,92,1329,4],[92,1329,92,1316,4],[92,1316,91,1284,4],[91,1284,90,1259,4],[90,1259,90,1206,4],[90,1206,86,1012,4],[86,1012,86,995,4],[170,528,127,530,2],[126,587,127,570,2],[127,489,86,490,2],[86,490,77,491,2],[-55,1324,-83,1445,2.9],[-83,1445,-87,1563,2.9],[-87,1580,-86.3,1610,2.9],[68,697,48,698,2],[48,698,33,699,2],[33,699,17,699,2],[-91,296,-101,293,2],[-101,293,-112,291,2],[-112,291,-122,290,2],[-122,290,-124,287,2],[-124,287,-123,284,2],[-123,284,-123,278,2],[-123,278,-123,271,2],[-123,271,-120,251,2],[-120,251,-125,247.7,2],[-125,277.2,-123,278,2],[105,1590,97,1580,2],[-21,627,-52,630,2.9],[-52,630,-60,631,2.9],[-60,631,-62,639,2.9],[-62,639,-64,654,2.9],[-64,654,-65,665,2.9],[-65,665,-64,682,2.9],[-64,682,-64,699,2.9],[65,430,52,430,2],[52,430,31,428,2],[-113,707,-121,701,2],[-121,701,-125,699.7,2]]
+ const surf=[],paving=[]
+ for(const [a,b,d,e,r] of lanes){
+  const len=Math.hypot(d-a,e-b);if(!len)continue
+  const dx=(e-b)*r/len,dz=(a-d)*r/len
+  const q=[[a-dx,.065,-b+dz],[a+dx,.065,-b-dz],[d+dx,.065,-e-dz],[d-dx,.065,-e+dz]]
+  for(const i of [0,1,2,0,2,3]){surf.push(...q[i]);paving.push(q[i][0]/8,q[i][2]/8)}
+ }
+ const grid=new T.BufferGeometry()
+ grid.setAttribute('uv',new T.Float32BufferAttribute(paving,2))
+ const sideRoad=texture(256,256,p=>{
+  p.fillStyle='#53565a';p.fillRect(0,0,256,256)
+  for(let i=0;i<12000;i++){p.fillStyle=i%2?'#fff1':'#0002';p.fillRect(Math.random()*256,Math.random()*256,1,1)}
+ })
+ grid.setAttribute('position',new T.Float32BufferAttribute(surf,3));grid.computeVertexNormals()
+ const streets=mesh(city,grid,new T.MeshLambertMaterial({map:sideRoad,side:T.DoubleSide}),0,0,0)
+ streets.visible=false
+ function onStreet(u,z){
+  return lanes.some(([a,b,d,e,r])=>{
+   const dx=d-a,dz=e-b,t=clamp(((u-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
+   return (u-a-t*dx)**2+(z-b-t*dz)**2<(r-.25)**2
+  })
+ }
+ function freeRide(){
+  let u=west(pos),z=south(pos)
+  if(!onStreet(u,z)) [u,z]=[0,0]
+  const state={u,z,angle:yaw(pos),distance:0,edge:false,
+   step(dt){
+    if(keys.w)riding=true
+    if(keys.s)auto=false
+    v=clamp(v+dt*(keys.s?-14:keys.w||auto?5:-4),0,13)
+    const steer=Number(!!keys.d)-Number(!!keys.a)
+    lean+=(steer*Math.min(v/4,1)-lean)*Math.min(dt*8,1)
+    this.angle-=steer*dt*1.32
+    const a=this.u-Math.sin(this.angle)*v*dt,b=this.z+Math.cos(this.angle)*v*dt
+    if(!onStreet(a,b)){v=0;auto=false;this.edge=true;return}
+    if(v>0)this.edge=false
+    this.u=a;this.z=b;this.distance+=v*dt
+   },
+   map(){
+    m.save();m.clearRect(0,0,232,348);m.translate(116,174)
+    m.strokeStyle='#88a2a8';m.lineCap='round'
+    for(const [a,b,d,e,r] of lanes){
+     m.lineWidth=r*2;m.beginPath();m.moveTo(a-this.u,this.z-b);m.lineTo(d-this.u,this.z-e);m.stroke()
+    }
+    m.rotate(-this.angle);m.fillStyle='#e0fc61';m.beginPath();m.moveTo(0,-17);m.lineTo(12,13);m.lineTo(0,8);m.lineTo(-12,13);m.fill();m.restore()
+   }}
+  return state
+ }
+ function toggleRide(){
+  roam=roam?null:freeRide()
+  streets.visible=!!roam;v=lean=0;paused=auto=riding=false;keys={}
+  $('north').textContent=roam?'South ↑':'Traffic Chowk'
+  $('south').textContent=roam?'Butwal':'Milanchowk'
+  $('explore').textContent=roam?'Back to jobs':'Free ride'
+  hud()
+ }
+ $('explore').onclick=toggleRide
+
+ const shops=['बुटवल चिया घर','मिठो म:म:','फूल पसल','गल्लि मोटर्स','बुटवल बजार'].map((title,i)=>{
+  const map=texture(512,256,p=>{
+   p.fillStyle='#303945';p.fillRect(0,0,512,256)
+   for(let j=0;j<5;j++){p.fillStyle=j%2?'#53818e':'#a0b9b9';p.fillRect(8+j*101,84,92,159)}
+   p.fillStyle=['#b33321','#1a7382','#a12756','#17588a','#237254'][i];p.fillRect(0,0,512,78)
+   p.fillStyle='#fff4cd';p.font='bold 52px sans-serif';p.textAlign='center';p.fillText(title,256,60)
+  })
+  return new T.MeshLambertMaterial({map,side:T.DoubleSide})
+ })
  const blocks=[]
  for(const [id,levels,ring] of footprints){
   const floors=levels||2+id%4,height=floors*3.2
@@ -90,6 +159,22 @@
   const walls=new T.BufferGeometry()
   walls.setAttribute('position',new T.Float32BufferAttribute(points,3));walls.setAttribute('uv',new T.Float32BufferAttribute(uv,2));walls.computeVertexNormals()
   mesh(block,walls,facades[id%facades.length],0,0,0)
+  // Face the road from the nearest long edge.
+  let front,nearest=40
+  ring.forEach(([a,b],i)=>{
+   const [d,e]=ring[(i+1)%ring.length],mid=(a+d)/2,z=(b+e)/2
+   const delta=mid-west(z),span=Math.hypot(a-d,b-e)
+   if(Math.abs(delta)<nearest&&Math.abs(e-b)>3&&span>4){
+    nearest=Math.abs(delta);front=[mid,z,span,Math.atan2(e-b,d-a),delta]
+   }
+  })
+  if(front){
+   const [a,b,span,angle,delta]=front
+   const face=group(block);face.position.set(a,0,-b)
+   face.rotation.y=angle+(Math.sign(Math.sin(angle))===Math.sign(delta)?Math.PI:0)
+   mesh(face,new T.PlaneGeometry(Math.min(span,10),3),shops[id%5],0,1.53,.065)
+   part(face,0xf6d9a6,0,3.08,.38,Math.min(span,10),.12,.85)
+  }
   blocks.push([ring[0][1],block])
  }
  const street=[]
@@ -114,6 +199,20 @@
   })
   mesh(board,new T.PlaneGeometry(3.15,1.18),new T.MeshBasicMaterial({map:sign}),0,2.7,.05)
  }
+ const walkers=Array.from({length:24},(_,i)=>{
+  const body=group(city),legs=[]
+  part(body,[0x275166,0xbc412b,0xc08a40,0x467b59][i%4],0,1.1,0,.43,.65,.25)
+  part(body,0xae7452,0,1.59,0,.15,.18,.15,sphere)
+  part(body,black,0,1.7,0,.16,.1,.16,sphere)
+  for(const d of [-1,1]){
+   const leg=group(body);leg.position.set(.105*d,.81,0);legs.push(leg)
+   part(leg,0x26364a,0,-.39,0,.155,.78,.17)
+   part(leg,black,0,-.74,-.05,.16,.115,.28)
+   part(body,0xac785b,d*.253,1.08,0,.095,.53,.13)
+  }
+  return {body,legs,start:i*65+10,side:i%2?1:-1}
+ })
+ let walkTime=0,lastDraw=performance.now(),bounce=0,rate=0
  const obstacles=cones.map(([s,l])=>{
   const g=group(city);g.position.copy(at(s,l))
   mesh(g,new T.ConeGeometry(.31,.85,14),0xff5912,0,.43,0)
@@ -199,6 +298,17 @@
  sun.shadow.normalBias=.04
  city.add(sun.target)
  city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+ const steel=new T.MeshStandardMaterial({color:0xced2da,metalness:.46,roughness:.24})
+ for(const side of [-1,1]){
+  const coil=[]
+  for(let i=0;i<=88;i++){
+   const t=i/88
+   coil.push(new V(.13*side+.048*Math.cos(t*44),.39+.32*t,.585-.15*t+.045*Math.sin(t*44)))
+  }
+  mesh(moto,new T.TubeGeometry(new T.CatmullRomCurve3(coil),90,.009,6,false),steel,0,0,0)
+  part(moto,black,.39*side,1.03,-.45,.13,.067,.064)
+  pipe(moto,steel,.011,[.31*side,1.05,-.48],[.44*side,1.045,-.52])
+ }
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
  let width=0,height=0
  function draw(){
@@ -206,23 +316,41 @@
    width=w;height=h;cam.aspect=w/h;cam.updateProjectionMatrix()
    renderer.setSize(w,h,false)
   }
-  sun.target.position.copy(at(pos+12));sun.position.copy(sun.target.position).add(new V(50,70,30))
-  const z=south(pos)
-  for(const [s,obj] of blocks)obj.visible=s>z-42&&s<z+194
-  for(const [s,obj] of street)obj.visible=s>pos-10&&s<pos+164
-  obstacles.forEach((o,i)=>{o.visible=cones[i][0]!==hit})
+  const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/1000);lastDraw=now
+  if(!paused)walkTime+=dt
+  const z=roam?roam.z:south(pos),distance=roam?roam.distance:pos
+  const origin=roam?new V(roam.u,.07,-z):at(pos,x)
+  const angle=roam?roam.angle:yaw(pos)
+  for(const {body,legs,start,side} of walkers){
+   const phase=walkTime+start,s=start+14*Math.sin(phase*.085)
+   body.visible=Math.abs(z-s)<95
+   if(!body.visible)continue
+   body.position.copy(at(s,side*6.28,.06));body.rotation.y=yaw(s)+(Math.cos(phase*.085)<0?Math.PI:0)
+   legs[0].rotation.x=.38*Math.sin(phase*5);legs[1].rotation.x=-legs[0].rotation.x
+  }
+  sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(new V(50,70,30))
+  for(const [s,obj] of blocks)obj.visible=s>z-(roam?194:42)&&s<z+194
+  for(const [s,obj] of street)obj.visible=s>z-(roam?164:10)&&s<z+164
+  obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
-   const car=cars[i];g.visible=car.s>pos-8&&car.s<pos+170
+   const car=cars[i];g.visible=!roam&&car.s>pos-8&&car.s<pos+170
    g.position.copy(at(car.s,car.l));g.rotation.y=yaw(car.s)
   })
   const end=jobs[index]?.[2]
-  marker.visible=end>pos
+  marker.visible=!roam&&end>pos
   if(marker.visible){marker.position.copy(at(end));marker.rotation.y=yaw(end)}
-  moto.position.copy(at(pos,x));moto.rotation.order='YXZ'
-  moto.rotation.y=yaw(pos)-lean*.1;moto.rotation.z=-lean*.26
+  if(!paused){
+   const target=(keys.s&&v>0?-.04:0)+.012*Math.sin(distance*1.9)*Math.min(v/6,1)
+   rate+=dt*(180*(target-bounce)-17*rate);bounce+=rate*dt
+  }
+  moto.position.copy(origin);moto.position.y+=bounce
+  for(const wheel of wheels)wheel.position.y=.33-bounce
+  moto.rotation.x=keys.s&&v>0?-.025:0
+  ;moto.rotation.order='YXZ'
+  moto.rotation.y=angle-lean*.1;moto.rotation.z=-lean*.26
   tail.material.emissiveIntensity=keys.s?3:.55
-  shade.position.copy(at(pos,x,.009));shade.rotation.y=yaw(pos)
-  for(const wheel of wheels)wheel.rotation.x=-pos/.33
+  shade.position.copy(origin);shade.position.y+=.009;shade.rotation.y=angle
+  for(const wheel of wheels)wheel.rotation.x=-distance/.33
   if(reading!==Math.round(v*3.6)){
    reading=Math.round(v*3.6)
    ctx.fillStyle='#a6dbc6';ctx.fillRect(0,0,256,96);ctx.fillStyle='#132d35'
@@ -231,11 +359,19 @@
   }
   rider.visible=!cockpit
   const back=cockpit ? .27 : 4.2
+  if(roam){
+   const facing=new V(-Math.sin(angle),0,-Math.cos(angle))
+   cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:2.23
+   cam.lookAt(origin.clone().addScaledVector(facing,10).setY(-.2))
+  }else{
   cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:2.16))
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
+  }
   renderer.render(city,cam)
  }
  function show(active){
+  if(!active&&roam)toggleRide()
+  $('explore').hidden=!active
   globalThis.drawWorld=active?draw:null
   canvas.hidden=!active;$('city').hidden=active
   mode.textContent=active?'Use 2D':'Use 3D'
