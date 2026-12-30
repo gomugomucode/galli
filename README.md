@@ -11,9 +11,15 @@ Hold W to ride, use A and D to steer, and S to brake. Cruise accelerates automat
 
 This is an arcade prototype with a Three.js scene and Canvas fallback. The original motorcycle uses rotating wheels, a speed display and brake lights. Physics remain arcade-style. See [route details and data credits](PLAY.md).
 
+## Garage
+
+Choose one of three bike setups, time of day, weather, headlights and route. Street, Trail and Sport share a frame but differ in tuning and trim. Rain reduces braking grip. The 3D automatic light cycle lasts eight minutes of riding. Use the same browser and origin to resume. Local storage keeps separate delivery progress for each route and shared garage settings. No accounts or cloud sync.
+
+The three rides cover 1.59 km, 6.35 km and 12.62 km respectively. Each has three deliveries. Highway rides follow mapped roads with invented roadside scenery. Detailed building footprints and Free Ride are available on the original Butwal route only.
+
 ## Free Ride
 
-Choose Free ride in 3D. W accelerates, S brakes, and A/D turn the bike even while stopped. If the road-edge warning appears, turn toward the road and accelerate again. The local map has south at the top. Back to jobs restores your delivery location and balance. Changing to 2D also returns to jobs. Refreshing starts over.
+Choose Free ride in 3D. W accelerates, S brakes, and A/D turn the bike even while stopped. If the road-edge warning appears, turn toward the road and accelerate again. The local map has south at the top. Back to jobs restores your delivery location and balance. Changing to 2D also returns to jobs. Free Ride position is temporary. Delivery progress survives refresh if storage is available.
 
 Traffic and delivery objectives run in the delivery mode. Free Ride is limited to mapped road widths within the imported area. Pedestrians, suspension movement and storefronts are illustrative. Pedestrians have no collision physics.
 
