@@ -746,6 +746,113 @@
    renderer.shadowMap.enabled=quality>.7
   }
  }
+ // CC0 models https://tevy.dev/models/ — pinned v1, loaded on demand.
+ const models=['cruiser-motorcycle','dirt-bike','sport-motorcycle']
+ const hd=group(city),cache=[],pending=new Set()
+ let human,loaderPromise,activeBike
+ async function makeLoader(){
+ const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'
+ const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all(['loaders/GLTFLoader.js','loaders/KTX2Loader.js','libs/meshopt_decoder.module.js'].map(p=>import(base+p)))
+ const ktx=new KTX2Loader().setTranscoderPath(base+'libs/basis/').detectSupport(renderer)
+ const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder)
+ return loader
+ }
+ async function loadBike(i){
+  if(pending.has(i))return
+  pending.add(i)
+  try{
+   const loader=await(loaderPromise??=makeLoader())
+   const asset=name=>loader.loadAsync('https://tevy.dev/models/'+name+'/v1/lod0.glb').then(g=>g.scene)
+   const [body,person]=await Promise.all([asset(models[i]),human??=asset('pit-crew')])
+   const front=body.getObjectByName('wheel_F'),rear=body.getObjectByName('wheel_R')
+   const stand=body.getObjectByName('kickstand');if(stand)stand.visible=false
+   const axles=[front,rear].map(w=>({w,y:w.position.y,r:w.getWorldPosition(new V()).y,z:w.getWorldPosition(new V()).z,q:w.quaternion.clone()}))
+   const bones={}
+   for(const obj of [body,person])obj.traverse(o=>{
+    if(o.isMesh)o.castShadow=o.receiveShadow=true
+    if(o.isBone)bones[o.name]=o
+   })
+   body.visible=false;hd.add(body,person)
+   cache[i]={body,person,axles,bones}
+  }catch(e){console.warn('Using built-in motorcycle',e.message)}
+ }
+ const axisX=new V(1,0,0),axleQ=new T.Quaternion()
+ // Solve a two-link chain in the character's coordinate frame.
+ const A=new V(),B=new V(),C=new V(),D=new V(),E=new V(),Q=new T.Quaternion(),P=new T.Quaternion()
+ function poseChain(root,a,b,c,target,pole){
+  function local(o,out){return root.worldToLocal(o.getWorldPosition(out))}
+  local(a,A);local(b,B);local(c,C)
+  const l=A.distanceTo(B),m=B.distanceTo(C)
+  D.subVectors(target,A)
+  const reach=clamp(D.length(),Math.abs(l-m)+.001,l+m-.001)
+  D.normalize()
+  const along=(l*l-m*m+reach*reach)/(2*reach)
+  pole.addScaledVector(D,-pole.dot(D)).normalize()
+  E.copy(A).addScaledVector(D,along).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-along*along)))
+  function aim(joint,child,from,to){
+   joint.parent.getWorldQuaternion(P).invert().multiply(root.getWorldQuaternion(Q))
+   const old=local(child,B).sub(from).normalize().applyQuaternion(P)
+   Q.setFromUnitVectors(old,D.subVectors(to,from).normalize().applyQuaternion(P))
+   joint.quaternion.premultiply(Q).normalize()
+  }
+  aim(a,b,A,E);aim(b,c,E,target)
+ }
+ function imported(i,origin,angle,distance){
+  if(i<3&&!cache[i])loadBike(i)
+  const bike=cache[i]
+  hd.visible=!!bike&&!cockpit
+  if(!hd.visible)return
+  if(activeBike!==bike){
+   if(activeBike)activeBike.body.visible=false
+   activeBike=bike;bike.body.visible=true
+  }
+  hd.position.copy(origin);hd.position.y+=bounce
+  hd.rotation.set(-pitch,angle-lean*.1+Math.PI,lean*.26,'YXZ')
+  const {bones:b,person,axles}=bike
+  axles.forEach(({w,y,r,z,q},j)=>{
+   w.position.y=y+unsprung[j]-bounce-z*Math.sin(pitch)
+   w.quaternion.copy(q).premultiply(axleQ.setFromAxisAngle(axisX,distance/r))
+  })
+  const leanForward=[.18,.28,.59][i]+v*.002-loadShift*.007
+  person.position.set(0,[-.105,.082,-.02][i],[-.26,-.15,-.23][i])
+  b.spine.rotation.set(leanForward,0,-lean*.12)
+  b.neck.rotation.set(-leanForward*.78,lean*.36,0)
+  for(const side of ['L','R']){
+   const d=side==='L'?1:-1,down=side==='L'?foot:0
+   const target=new V(d*[.365,.39,.315][i],[1.19,1.16,.92][i],[.21,.32,.39][i]).sub(person.position)
+   poseChain(person,b['upperarm_'+side],b['forearm_'+side],b['hand_'+side],target,new V(d*.5,-1,-.6))
+   const boot=new V(d*(.205+.095*down),[.32,.46,.42][i]*(1-down)+.091*down,[.1,-.08,-.28][i]*(1-down)-.19*down).sub(person.position)
+   poseChain(person,b['thigh_'+side],b['calf_'+side],b['foot_'+side],boot,new V(.36*d,0,1))
+   const ankle=b['foot_'+side]
+   ankle.quaternion.copy(ankle.parent.getWorldQuaternion(P).invert().multiply(person.getWorldQuaternion(Q)))
+  }
+ }
+ // Four degrees of freedom around static sag: sprung heave, pitch and two axles.
+ const unsprung=[0,0],velocity=[0,0],forces=[0,0]
+ let pitchRate=0,lastBike=-1
+ function suspend(dt,s,i){
+  if(i!==lastBike){
+   bounce=rate=pitch=pitchRate=0;velocity.fill(0);unsprung.fill(0);lastBike=i
+  }
+  const mass=[285,185,225,158,1100][i],base=[1.66,1.47,1.43,1.44,2.5][i]
+  const k=[18600,11800,22200,14300,33000][i],travel=[.067,.115,.062,.055,.1][i]
+  const steps=Math.ceil(dt*300),h=dt/steps
+  for(let n=0;n<steps;n++){
+   for(let j=0;j<2;j++){
+    const arm=base*(.5-j),p=s-v*(dt-n*h)+arm
+    const roadY=.003*Math.sin(p*3.2)+.002*Math.sin(p*7.3)+.009*Math.pow(Math.max(0,Math.cos(p*.43)),32)
+    const compression=unsprung[j]-bounce-arm*pitch
+    const relative=velocity[j]-rate-arm*pitchRate
+    forces[j]=k*compression+(relative>0?1050:1520)*(i===4?2.5:1)*relative+110000*(compression-clamp(compression,-travel,travel))
+    const tire=145000*(roadY-unsprung[j])-220*velocity[j]
+    velocity[j]+=h*(tire-forces[j])/(j?18:14)
+    unsprung[j]+=h*velocity[j]
+   }
+   rate+=h*(forces[0]+forces[1])/mass
+   pitchRate+=h*((forces[0]-forces[1])*base*.5+loadShift*mass*.55)/(mass*base*base*.22)
+   bounce+=rate*h;pitch+=pitchRate*h
+  }
+ }
  function draw(){
   adapt(performance.now()-lastDraw)
   if(w!==width||h!==height){
@@ -782,10 +889,7 @@
    const smooth=1-Math.exp(-dt*9)
    const accel=clamp((v-previousSpeed)/Math.max(dt,.008),-12,8)
    loadShift+=(accel-loadShift)*smooth
-   const travel=[1,1.28,.7,.86,1][model]
-   const target=travel*(.008*Math.sin(distance*1.94)+.005*Math.sin(distance*4.1))*Math.min(1,v/5)
-   rate+=dt*(175*(target-bounce)-17*rate);bounce+=rate*dt
-   pitch+=((loadShift*.0034+rate*.056)*travel-pitch)*smooth
+   suspend(dt,distance,model)
    foot+=(clamp(1-v/2.4,0,1)-foot)*smooth
   }
   previousSpeed=v
@@ -794,7 +898,7 @@
   moto.rotation.set(pitch,angle-lean*.1,-lean*.26)
   for(const wheel of wheels){
    const dz=wheel.position.z
-   wheel.position.y=(.33*scale-bounce+dz*Math.sin(pitch))/Math.cos(pitch)
+   wheel.position.y=(.33*scale+unsprung[dz<0?0:1]-bounce+dz*Math.sin(pitch))/Math.cos(pitch)
    wheel.scale.setScalar(scale);wheel.rotation.x=-distance/(.33*scale)
   }
   const frontTravel=wheels[0].position.y-.33,rearTravel=wheels[1].position.y-.33
@@ -837,9 +941,12 @@
   car.position.copy(origin);car.rotation.y=angle-lean*.035;car.rotation.z=-lean*.022
   for(const tire of tires)tire.rotation.x=-distance/.34
   scooter.visible=config[0]===3
-  moto.visible=!driving
-  if(beam.parent!==(driving?car:moto))(driving?car:moto).add(beam,beam.target)
-  beam.position.z=driving?-2.05:-.86
+  imported(model,origin,angle,distance)
+  moto.visible=!driving&&!hd.visible
+  const mount=driving?car:hd.visible?hd:moto
+  if(beam.parent!==mount)mount.add(beam,beam.target)
+  beam.target.position.z=hd.visible?16:-16
+  beam.position.z=driving?-2.05:hd.visible?.94:-.86
   shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
   const back=cockpit ? .18 : driving?6.3:3.48
