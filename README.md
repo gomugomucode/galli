@@ -1,6 +1,6 @@
 # GALLI · Butwal Dispatch
 
-Ride from Traffic Chowk toward Milanchowk in a browser. Download the repository, extract it, then open index.html. The game runs offline without dependencies.
+Ride from Traffic Chowk toward Milanchowk in a browser. Download and extract the repository. In that directory run `python -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000/ for 3D. A static web host works too. Three.js 0.160.0 loads from jsDelivr and requires WebGL. The 2D version works offline by opening index.html directly. Switch views during a ride without losing progress.
 
 Hold W to ride, use A and D to steer, and S to brake. Cruise accelerates automatically. Cars slow you down when you ride behind them. Change lanes to pass. Select Deliver at each stop.
 
@@ -9,4 +9,8 @@ Hold W to ride, use A and D to steer, and S to brake. Cruise accelerates automat
 - P pauses the ride. Touch controls are also available.
 - Run `node check.cjs` for the simulation checks.
 
-This is a Canvas arcade prototype with an illustrated streetscape along a fixed route. See [route details and data credits](PLAY.md).
+This is a fixed-route arcade prototype with a Three.js scene and Canvas fallback. The original motorcycle uses rotating wheels, a speed display and brake lights. Physics remain arcade-style. See [route details and data credits](PLAY.md).
+
+## Butwal buildings
+
+butwal.json is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Overpass building ways in (27.6851,83.4637,27.7004,83.4673) were filtered to 524 nearby footprints and rounded to metres. Each entry contains the way ID, tagged floor count (zero if missing), and polygon vertices in metres west and south of 27.699877 N, 83.465880 E using 98,640 and 110,820 metres per degree respectively. All floor counts here are missing. The renderer estimates 2–5 floors. Windows, colours, signs, trees and traffic are illustrative. This is not a surveyed streetscape.
