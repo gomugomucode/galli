@@ -26,22 +26,39 @@ aside{position:absolute;right:3%;bottom:100px;display:flex;gap:5px}
 aside button{padding:9px;font-size:12px}
 @media(max-width:650px){aside{bottom:75px}}
 @media(max-height:460px){aside{left:3%;right:auto;bottom:70px}}
+dialog{background:#122730;color:white;border:1px solid #486066;border-radius:20px;width:min(92vw,410px);padding:22px}dialog::backdrop{background:#08141cc2}
+dialog label{display:flex;align-items:center;justify-content:space-between;margin:13px 0;font-size:13px}
+select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid #63747a;border-radius:8px}
+#apply{background:#deff60;color:#142323;width:100%;margin-top:12px}
+#saveInfo{font-size:12px;color:#c3dae0}
+@media(max-width:450px){header b{font-size:20px}header button,#cash{padding:8px 5px;font-size:11px}aside button{padding:7px}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
-<header><b>GALLI</b><small>BUTWAL / NEPAL</small><span id="cash"></span><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
+<header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Pause</button></header>
 <section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><button id="explore" hidden>Free ride</button></section>
 <section id="nav"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span></section>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Engine off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
+<dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
+<label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
+<label>Bike<select id="vehicle"><option>Street 150 · Red</option><option>Trail 200 · Teal</option><option>Sport 250 · Gold</option></select></label>
+<label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
+<label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
+<label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
+<div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
 <script>
 const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
 // Southbound OSRM trace, longitude and latitude offsets in microdegrees from 83.46 E, 27.68 N.
-const trace=[[5880,19877],[5703,18982],[5661,18820],[5616,18709],[5566,18602],[5515,18451],[5519,18397],[5502,18345],[5428,18009],[5313,17386],[5225,16730],[5224,16001],[5205,15109],[5198,14539],[5194,14223],[5186,13590],[5178,12939],[5173,12591],[5168,12413],[5160,12150],[5151,11385],[5145,10913],[5145,10899],[5142,10749],[5138,9416],[5137,8817],[5124,8500],[5103,7972],[5070,6766],[5063,6458],[5051,6003],[5050,5986],[5048,5911],[5053,5871],[5060,5834],[5061,5803],[5056,5759],[5048,5737],[5047,5678],[5043,5616]]
+const routeId=Number(new URLSearchParams(globalThis.location?.search).get('ride'))||0
+const route=[1,2].includes(routeId)?routeId:0
+const stops=['Traffic Chowk','Milanchowk','Manigram','Bhairahawa']
+const extra=[[[5043,5616],[5040,5552],[5021,4865],[4940,-457],[4841,-6795],[4810,-10850],[4824,-11458],[4848,-11938],[4858,-12009],[4874,-12177],[4901,-12440],[4929,-12594],[5060,-13507],[5123,-13962],[5172,-14417],[5206,-14823],[5209,-14921],[5194,-15288],[5195,-15615],[5187,-15945],[5190,-16225],[5192,-16318],[5201,-16385],[5217,-16536],[5288,-16881],[5371,-17220],[5479,-17598],[5521,-17785],[5558,-17923],[5618,-18169],[5686,-18452],[5746,-18792],[5750,-18822],[5754,-18850],[5798,-19105],[5897,-19800],[5996,-20364],[6041,-20601],[6097,-20929],[6123,-21134],[6148,-21265],[6195,-21567],[6226,-21752],[6277,-22036],[6514,-23717],[6789,-25196],[7041,-26550],[7047,-26580],[7490,-30328],[7517,-30550],[7559,-30784],[7627,-31072],[7709,-31356],[7814,-31635],[8030,-32195],[8153,-32539],[8220,-32724],[8282,-32888],[10398,-38482],[11067,-40374],[11351,-41056],[11483,-41560],[11565,-41861],[11729,-42719],[12042,-44435],[12382,-46347],[12633,-47758],[12672,-47942],[12732,-48312],[12768,-48543],[12847,-48923],[12895,-49212],[13020,-50027],[13145,-50848]],[[13145,-50848],[13229,-51312],[13375,-51971],[13491,-52551],[13587,-53083],[13842,-54463],[13979,-55223],[14102,-55965],[14263,-56853],[14392,-57514],[14475,-58175],[14495,-58306],[14523,-59040],[14536,-59394],[14532,-59767],[14514,-60033],[14468,-60566],[14423,-61002],[14366,-61643],[14328,-62088],[14278,-62541],[14220,-63201],[14164,-63871],[14129,-64152],[14067,-64733],[13996,-65501],[13939,-66160],[13901,-66582],[13826,-67488],[13684,-68922],[13582,-70022],[13488,-71030],[13349,-72506],[13252,-73515],[13176,-74364],[13110,-75138],[13079,-75619],[12993,-76542],[12934,-77285],[12856,-77923],[12807,-78473],[12745,-79160],[12693,-79637],[12617,-80601],[12528,-81507],[12489,-82197],[12417,-82881],[12346,-83682],[12287,-84378],[12199,-85198],[12150,-85811],[12109,-86251],[12092,-86498],[12033,-87289],[11975,-87926],[11914,-88485],[11848,-89206],[11772,-90085],[11688,-91094],[11603,-91980],[11523,-92856],[11468,-93564],[11415,-94046],[11352,-94861],[11345,-94980],[11163,-97034],[11086,-98038],[11021,-98759],[10982,-99167],[10904,-100148],[10845,-100806],[10833,-100941],[10782,-101448],[10704,-102289],[10570,-103216],[10408,-103932],[10323,-104215],[10044,-105199],[9996,-105378],[9749,-106197],[9667,-106451],[9586,-106713],[9402,-107328],[9095,-108381],[8888,-109139],[8805,-109446],[8653,-109969],[8143,-111722],[7740,-113031],[7381,-114321],[7142,-115115],[6851,-116099],[6596,-117060],[6329,-118002],[6037,-118974],[5865,-119552],[5323,-121351],[4924,-122783],[4870,-122996],[4778,-123344],[4675,-123680],[4588,-123998],[4507,-124261],[3867,-126485],[3718,-127057],[3514,-127800],[2566,-131088],[2177,-132416],[1539,-134603],[1029,-136433],[-299,-141082],[-1007,-143525],[-1540,-145370],[-1992,-146989],[-3579,-152530],[-4711,-156603],[-4871,-157178],[-5196,-158450],[-5385,-159035],[-5491,-159438],[-5842,-160704],[-6078,-161511],[-6236,-162050],[-6338,-162439],[-6356,-162495],[-6377,-162570]]]
+const trace=route?extra[route-1]:[[5880,19877],[5703,18982],[5661,18820],[5616,18709],[5566,18602],[5515,18451],[5519,18397],[5502,18345],[5428,18009],[5313,17386],[5225,16730],[5224,16001],[5205,15109],[5198,14539],[5194,14223],[5186,13590],[5178,12939],[5173,12591],[5168,12413],[5160,12150],[5151,11385],[5145,10913],[5145,10899],[5142,10749],[5138,9416],[5137,8817],[5124,8500],[5103,7972],[5070,6766],[5063,6458],[5051,6003],[5050,5986],[5048,5911],[5053,5871],[5060,5834],[5061,5803],[5056,5759],[5048,5737],[5047,5678],[5043,5616]]
 let lengthM=0
 const road=trace.map(([x,y],i)=>{
  if(i)lengthM+=Math.hypot((trace[i-1][0]-x)*.09864,(trace[i-1][1]-y)*.11082)
- return [lengthM,(5880-x)*.09864]
+ return [lengthM,(trace[0][0]-x)*.09864]
 })
 function west(s){
  let i=1
@@ -49,11 +66,11 @@ function west(s){
  const [a,b]=road[i-1],[d,e]=road[i]
  return b+(s-a)*(e-b)/(d-a)
 }
-const jobs=[['Momo run','Tea stall',road[5][0],80],['Flower parcel','Market stop',road[17][0],120],['Express mail','Milanchowk',lengthM,180]]
+const jobs=route?[['Tea delivery','Roadside café',lengthM*.23,200],['Parts run','Service stop',lengthM*.61,350],['Express parcel',stops[route+1],lengthM,500]]:[['Momo run','Tea stall',road[5][0],80],['Flower parcel','Market stop',road[17][0],120],['Express mail','Milanchowk',lengthM,180]]
 let pos=0,v=0,x=-1.4,lean=0,index=0,riding=false,paused=false,auto=false,cash=0,keys={},hit=-1
 let cockpit=false,warning=0,audio,motor,gain,soundOn=false
 function vehicles(){
- return Array.from({length:13},(_,i)=>({s:32+120*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
+ return Array.from({length:13},(_,i)=>({s:32+(route?lengthM/14:120)*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
 }
 let cars=vehicles()
 $('view').onclick=()=>{
@@ -89,17 +106,59 @@ $('horn').onclick=()=>{
  amp.gain.value=.034;amp.gain.exponentialRampToValueAtTime(.0001,t+.32)
  o.connect(amp).connect(audio.destination);o.start();o.stop(t+.33)
 }
-const cones=Array.from({length:16},(_,i)=>[74+94*i,[-.3,2,-2,0][i%4]])
+const cones=Array.from({length:16},(_,i)=>[74+(route?lengthM/17:94)*i,[-.3,2,-2,0][i%4]])
 let roam=null
+const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8]]
+const saveKey='galli-v5-'+route
+const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+const options=['vehicle','timePick','weatherPick','lightPick']
+let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===1?3:2))
+function clampChoice(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
+let clock=0,saveTimer=0
+function persist(){
+ try{
+ localStorage.setItem(saveKey,JSON.stringify({index,pos,x,clock}))
+ localStorage.setItem('galli-options',JSON.stringify(config))
+ return true
+ }catch{return false}
+}
+function restore(){
+ const state=readStore(saveKey)
+ if(state&&Number.isFinite(state.pos)){
+ index=clampChoice(state.index,3)
+ pos=Math.max(jobs[index-1]?.[2]||0,Math.min(state.pos,jobs[index]?.[2]??lengthM))
+ cash=jobs.slice(0,index).reduce((sum,j)=>sum+j[3],0)
+ if(Number.isFinite(state.x))x=Math.max(-3,Math.min(3,state.x))
+ if(Number.isFinite(state.clock))clock=state.clock%480
+ }
+ $('north').textContent=stops[route];$('south').textContent=stops[route+1]
+}
+let priorPause=false
+$('garage').onclick=()=>{
+ priorPause=paused;paused=true;keys={};updateMotor()
+ $('routePick').selectedIndex=route
+ options.forEach((id,i)=>$(id).selectedIndex=config[i])
+ $('saveInfo').textContent=(persist()?'Delivery progress saved on this device.':'Device storage unavailable.')+' Lighting and weather use 3D. Changing routes ends Free Ride.'
+ $('panel').showModal()
+}
+$('panel').onclose=()=>{paused=priorPause;keys={}}
+$('apply').onclick=()=>{
+ config=options.map(id=>$(id).selectedIndex)
+ const pick=$('routePick').selectedIndex
+ persist();$('panel').close()
+ if(route!==pick)location.search='?ride='+pick
+}
+if(globalThis.addEventListener){restore();addEventListener('pagehide',persist)}
+
 function hud(){
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
  $('cash').textContent='Rs '+cash
  $('speed').textContent=Math.round(v*3.6)
  $('pause').textContent=paused?'Resume':'Pause'
  $('cruise').classList.toggle('lit',auto)
- $('stage').textContent=done?'BUTWAL   /   3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
+ $('stage').textContent=done?'DELIVERED / 3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
- $('tip').textContent=done?'Traffic Chowk → Milanchowk':at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
+ $('tip').textContent=done?stops[route]+' → '+stops[route+1]:at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
  if(roam){
   $('stage').textContent='BUTWAL / FREE RIDE'
   $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
@@ -115,12 +174,12 @@ $('action').onclick=()=>{
  else if(index===3){pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
  else if(pos>=jobs[index][2]){cash+=jobs[index++][3];riding=false;auto=false}
  else riding=true
- hud()
+ persist();hud()
 }
 $('pause').onclick=()=>{paused=!paused;keys={};hud()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{keys[key(e)]=true;if(!e.repeat)({p:$('pause'),c:$('view'),h:$('horn')})[key(e)]?.click()}
+onkeydown=e=>{if($('panel').open)return;keys[key(e)]=true;if(!e.repeat)({p:$('pause'),c:$('view'),h:$('horn')})[key(e)]?.click()}
 onkeyup=e=>keys[key(e)]=false
 onblur=()=>{keys={};if(riding)paused=true;updateMotor();hud()}
 for(const el of document.querySelectorAll('[data-k]')){
@@ -136,8 +195,10 @@ function step(dt){
  if(!riding)return
  if(keys.s)auto=false
  const end=jobs[index][2]
- v=clamp(v+dt*(keys.s?-14:keys.w||auto?6:-3),0,21)
- lean+=(Number(!!keys.d)-Number(!!keys.a)-lean)*Math.min(1,dt*10)
+ const [power,limit,brakes,response]=profiles[config[0]]
+ const wet=config[2]===1
+ v=clamp(v+dt*(keys.s?-brakes*(wet ? .72:1):keys.w||auto?power*(wet ? .88:1):-3),0,limit)
+ lean+=(Number(!!keys.d)-Number(!!keys.a)-lean)*Math.min(1,dt*response*(wet ? .8:1))
  x=clamp(x+lean*Math.min(v,5)*dt,-3,3)
  const before=pos
  pos=Math.min(end,pos+v*dt)
@@ -284,16 +345,18 @@ function scene(){
  }else drawWorld()
  if(roam)return roam.map()
  m.clearRect(0,0,232,348)
- const mx=s=>180-west(s)*1.55,my=s=>22+s/lengthM*304
+ const mx=s=>route?116+(west(s)-midWest)*mapScale:180-west(s)*1.55,my=s=>22+s/lengthM*304
  m.beginPath();for(const [s] of road)m.lineTo(mx(s),my(s))
  m.lineWidth=10;m.strokeStyle='#89a1a6';m.stroke()
  for(const s of [0,...jobs.map(j=>j[2]),pos]){
  m.fillStyle=s===pos?'#deff60':'#fff';m.beginPath();m.arc(mx(s),my(s),s===pos?15:9,0,7);m.fill()
  }
 }
+const offset=road.map(p=>p[1]),midWest=(Math.min(...offset)+Math.max(...offset))/2,mapScale=180/Math.max(1,Math.max(...offset)-Math.min(...offset))
 let last=performance.now()
 function frame(now){
  const dt=Math.min(.15,(now-last)/1000);last=now
+ if(!paused&&riding){clock=(clock+dt)%480;saveTimer+=dt;if(saveTimer>2){persist();saveTimer=0}}
  for(let i=0;i<5;i++)step(dt/5)
  updateMotor();hud();scene();requestAnimationFrame(frame)
 }
