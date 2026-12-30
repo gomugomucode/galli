@@ -7,7 +7,7 @@ new Function('assert',code+`
 assert(lengthM>1580&&lengthM<1650)
 for(let j=0;j<3;j++){
  $('cruise').onclick()
- for(let i=0;i<6000;i++)step(.01)
+ for(let i=0;i<14000;i++){step(.01);if(stopType==='Petrol')service()}
  assert(pos===jobs[j][2]&&v===0)
  $('action').onclick()
 }
@@ -48,20 +48,21 @@ console.log('Checked road segments and junction',lanes.length)
 
 const saved=new Map()
 global.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)}
-for(let id=0;id<3;id++){
+for(let model=0;model<5;model++)for(let id=0;id<3;id++){
  global.location={search:'?ride='+id}
  new Function('assert',code+`
  assert(route===${id})
  assert(trace.every((p,i)=>!i||p[1]<trace[i-1][1]))
- config=[route,3,1,0]
+ config=[${model},3,1,0];const seen=new Set()
  for(let j=0;j<3;j++){
   $('cruise').onclick()
-  for(let i=0;i<65000&&pos<jobs[j][2];i++)step(.025)
+  for(let i=0;i<65000&&pos<jobs[j][2];i++){step(.025);if(stopType)seen.add(stopType);if(stopType==="Petrol"){assert(v===0&&fuel<100);service();assert(fuel===100)}}
   assert(pos===jobs[j][2]&&v===0)
   $('action').onclick()
   pos=index=cash=0;restore()
   assert(index===j+1&&pos===jobs[j][2])
  }
+ assert(seen.size===3)
  assert(cash===(route?1050:380))
  console.log('All jobs and saves passed',stops[route+1],Math.round(lengthM))
  `)(ensure)
