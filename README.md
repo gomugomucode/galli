@@ -9,7 +9,15 @@ Hold W to ride, use A and D to steer, and S to brake. Cruise accelerates automat
 - P pauses the ride. Touch controls are also available.
 - Run `node check.cjs` for the simulation checks.
 
-This is a fixed-route arcade prototype with a Three.js scene and Canvas fallback. The original motorcycle uses rotating wheels, a speed display and brake lights. Physics remain arcade-style. See [route details and data credits](PLAY.md).
+This is an arcade prototype with a Three.js scene and Canvas fallback. The original motorcycle uses rotating wheels, a speed display and brake lights. Physics remain arcade-style. See [route details and data credits](PLAY.md).
+
+## Free Ride
+
+Choose Free ride in 3D. W accelerates, S brakes, and A/D turn the bike even while stopped. If the road-edge warning appears, turn toward the road and accelerate again. The local map has south at the top. Back to jobs restores your delivery location and balance. Changing to 2D also returns to jobs. Refreshing starts over.
+
+Traffic and delivery objectives run in the delivery mode. Free Ride is limited to mapped road widths within the imported area. Pedestrians, suspension movement and storefronts are illustrative. Pedestrians have no collision physics.
+
+The 420 road segments in world.js are derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each lane entry stores two west/south endpoint pairs in the building coordinate system below, followed by estimated half-width in metres. Roads were clipped to the local scene. They do not encode access restrictions or directions of travel.
 
 ## Butwal buildings
 
