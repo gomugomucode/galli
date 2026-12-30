@@ -169,7 +169,7 @@ $('garage').onclick=()=>{
  $('saveInfo').textContent=(persist()?'Delivery progress saved on this device.':'Device storage unavailable.')+' Lighting and weather use 3D. Changing routes ends Free Ride.'
  $('panel').showModal()
 }
-$('panel').onclose=()=>{paused=priorPause;keys={}}
+$('panel').onclose=()=>{paused=priorPause;resetTiming();keys={}}
 $('apply').onclick=()=>{
  config=options.map(id=>$(id).selectedIndex)
  const pick=$('routePick').selectedIndex
@@ -208,13 +208,13 @@ function hud(){
  $('action').textContent=paused?'Resume':done?'New shift ↻':at?'Deliver  + Rs '+pay:'Pick up · hold W to ride'
 }
 $('action').onclick=()=>{
- if(paused)paused=false
+ if(paused){paused=false;resetTiming()}
  else if(index===3){fuel=100;lastStop=-1;stopType="";pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
  else if(pos>=jobs[index][2]){cash+=jobs[index++][3];riding=false;auto=false}
  else riding=true
  persist();hud()
 }
-$('pause').onclick=()=>{paused=!paused;keys={};hud()}
+$('pause').onclick=()=>{paused=!paused;keys={};resetTiming();hud()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
 onkeydown=e=>{if($('panel').open)return;keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),h:$('horn'),f:$('service')})[key(e)]?.click()}
@@ -403,12 +403,40 @@ function scene(){
  }
 }
 const offset=road.map(p=>p[1]),midWest=(Math.min(...offset)+Math.max(...offset))/2,mapScale=180/Math.max(1,Math.max(...offset)-Math.min(...offset))
-let last=performance.now(),lastHud=-100
+// Keep distance, fuel and signal timers independent of the render cadence.
+const tick=1/120
+let remainder=0,last=performance.now(),lastHud=-100
+function resetTiming(){
+ last=performance.now()
+ remainder=0
+}
+function advance(seconds){
+ if(paused||seconds<=0)return
+ // Treat an extended suspension as an interruption, not a teleport.
+ if(seconds>2){
+  if(riding){paused=true;keys={};updateMotor();hud()}
+  remainder=0
+  return
+ }
+ remainder+=seconds
+ const ticks=Math.floor((remainder+1e-10)/tick)
+ remainder-=ticks*tick
+ for(let i=0;i<ticks;i++)step(tick)
+ if(riding){
+  clock=(clock+ticks*tick)%480
+  saveTimer+=ticks*tick
+  if(saveTimer>=2){persist();saveTimer=0}
+ }
+}
+document.addEventListener?.('visibilitychange',()=>{
+ resetTiming()
+ if(document.hidden){onblur();persist()}
+})
 function frame(now){
- const dt=Math.min(.15,(now-last)/1000);last=now
- if(!paused&&riding){clock=(clock+dt)%480;saveTimer+=dt;if(saveTimer>2){persist();saveTimer=0}}
- for(let i=0;i<5;i++)step(dt/5)
+ if(document.hidden){requestAnimationFrame(frame);return}
+ const dt=Math.max(0,(now-last)/1000);last=now
+ advance(dt)
  updateMotor();if(now-lastHud>80){hud();lastHud=now}scene();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-</script><script src="world.js"></script></html>
+</script><script src="world.js?v=7"></script></html>
