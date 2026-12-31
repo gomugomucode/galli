@@ -66,10 +66,17 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #question{border-top:1px solid #ffffff38;padding-top:12px}
 #result{color:#deff60;margin:10px 0}#unlockHint{font-size:13px}
 @media(max-height:530px){#job{max-height:calc(100dvh - 190px);overflow:auto;display:block}#job button{margin:3px}}
+#job button:not(#action){font-size:12px;padding:6px 9px}
+#job{max-height:calc(100dvh - 235px);overflow:auto}
+#marketCredit{position:absolute;top:75px;right:2%;max-width:39%;font-size:11px;background:#102730de;padding:9px;border-radius:9px}
+#marketCredit a{position:static;color:#deff60}
+#talk16,#bye16{background:#deff60;color:#13292f}
+#localTitle{margin-top:12px}#localNepali{font-size:19px}#reply16{color:#deff60}
+@media(max-height:480px){#job{max-height:calc(100dvh - 160px)}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
-<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button><button id="storyBtn">Butwal stories</button></section>
+<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></section>
 <dialog id="storyBook" aria-labelledby="subject">
 <button id="bookClose" aria-label="Close stories">×</button><small id="chapter"></small>
 <h2 id="subject"></h2><p id="storyNP" lang="ne"></p><p id="storyEN"></p>
@@ -82,8 +89,10 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
-<footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
+<footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
+<details id="marketCredit" hidden><summary>Street audio · <span id="soundState">Credits</span></summary>14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
+<dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
 <button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
 <h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
@@ -122,7 +131,7 @@ const jobs=route?[['Tea delivery','Roadside café',lengthM*.23,200],['Parts run'
 let pos=0,v=0,x=-1.4,lean=0,index=0,riding=false,paused=false,auto=false,cash=0,keys={},hit=-1
 let cockpit=false,warning=0,audio,motor,gain,soundOn=false
 function vehicles(){
- return Array.from({length:13},(_,i)=>({s:32+(route?lengthM/14:120)*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
+ return Array.from({length:13},(_,i)=>({baseSpeed:7+i%4,kind:i%5===0?1:i%3===1?2:0,s:32+(route?lengthM/14:120)*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
 }
 let cars=vehicles()
 $('view').onclick=()=>{
@@ -165,6 +174,7 @@ function soundMode(on){
 $('sound').onclick=()=>soundMode(!soundOn)
 let lastMix=-1
 function updateMotor(){
+ if(market&&!market.error&&market.paused===!!(festival&&!paused&&soundOn&&!document.hidden))syncMarket()
  if(!audio)return
  const t=audio.currentTime
  const active=soundOn&&!paused&&!document.hidden
@@ -173,9 +183,9 @@ function updateMotor(){
  if(!active&&lastMix===-2)return
  lastMix=active?t:-2
  motor.frequency.setTargetAtTime(39+v*4,t,.06)
- gain.gain.setTargetAtTime(active&&riding&&(roam||index<3) ? .055 : 0,t,.02)
+ gain.gain.setTargetAtTime(active&&!walking&&riding&&(roam||index<3) ? .055 : 0,t,.02)
  const d=roam?Math.abs(roam.distance%160-80):Math.min(pos,...jobs.map(j=>Math.abs(pos-j[2])))
- street.gain.setTargetAtTime(active?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
+ street.gain.setTargetAtTime(active&&(!festival||!market||market.paused)?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
  if(!active||t<nextTalk)return
  nextTalk=t+1.55
  const vowels=[[730,1160],[310,2230],[530,1840],[360,870],[580,990]]
@@ -295,7 +305,100 @@ $('apply').onclick=()=>{
 }
 if(globalThis.addEventListener){restore();addEventListener('pagehide',persist)}
 
+let walking=false,festival=false,parked=null,visitor=-1,market=null
+const hosts=[
+ ['चिया पसल · Tea seller','नमस्ते! बटौली बजारमा पहाडबाट के आउँथ्यो?','Namaste! What did traders bring down from the hills?',['Ginger & ghee','Sea shells'],0],
+ ['फूलमाला · Garland maker','माला लिनुस्। बुटवलको नदी कुन हो?','Take a garland across the bridge. Which river runs through Butwal?',['Koshi','Tinau'],1],
+ ['जितगढी · Fort guide','स्वागत छ! जितगढीको रक्षा गर्ने सेनाको नेतृत्व कसले गर्नुभयो?','Welcome to the fort. Who led its defenders?',['Ujir Singh Thapa','A tea merchant'],0]
+]
+let progress16=clampChoice(readStore('galli-jatra'),3)
+globalThis.cityWalking={festival:()=>festival,active:()=>walking}
+function save16(){try{localStorage.setItem('galli-jatra',progress16)}catch{}}
+let marketRequested=false
+function syncMarket(){
+ if(!market||market.error)return
+ if(!festival||paused||!soundOn||document.hidden){marketRequested=false;market.pause()}
+ else if(market.paused&&!marketRequested){marketRequested=true;market.play().catch(()=>{})}
+}
+function walkMode(tour){
+ if(paused)return
+ if(walking){
+  walking=festival=false;roam=parked;parked=null;syncMarket()
+ }else{
+  parked=roam;walking=true;festival=tour
+  if(tour){
+   roam={u:0,z:0,angle:0,distance:0}
+   if(!market&&typeof Audio!=='undefined'){
+    market=new Audio('https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
+    market.loop=true;market.volume=.25
+    market.onplaying=()=>$('marketCredit').dataset.playing='yes'
+    market.onerror=()=>$('soundState').textContent='Recording unavailable'
+   }
+  }else roam=globalThis.makeWalk()
+ }
+ keys={};auto=riding=false;v=lean=0
+ $('walk16').textContent=walking?'Return · E':'Walk · E'
+ $('tour16').hidden=walking
+ for(const id of ['explore','mode','view','horn','garage','cruise'])$(id).hidden=walking
+ $('gas').textContent=walking?'W Walk':'W Ride'
+ $('reverse16').textContent=walking?'S Back':'S Brake'
+ $('nav').style.display=festival?'none':''
+ $('marketCredit').hidden=!festival
+ $('talk16').hidden=true
+ syncMarket();hud()
+}
+$('walk16').onclick=()=>walkMode(false)
+$('tour16').onclick=()=>walkMode(true)
+function near16(){
+ if(festival)return [3,19,47].findIndex(z=>Math.hypot(roam.u,roam.z-z)<5)
+ const i=globalThis.nearLocal?.(roam)??-1
+ return i<0?-1:i%2
+}
+function walkStep(dt){
+ riding=!!(keys.w||keys.s||keys.a||keys.d)
+ const turn=Number(!!keys.d)-Number(!!keys.a)
+ roam.angle-=dt*turn*1.75
+ const pace=(Number(!!keys.w)-Number(!!keys.s))*2.65
+ const a=roam.u-Math.sin(roam.angle)*pace*dt,b=roam.z+Math.cos(roam.angle)*pace*dt
+ const ok=festival?Math.abs(a)<(b>23&&b<39?2.1:6)&&b>=-4&&b<51:globalThis.walkable(a,b)
+ v=ok?Math.abs(pace):0
+ if(ok){roam.u=a;roam.z=b;roam.distance+=v*dt}
+}
+function walkHud(){
+ const n=near16()
+ $('stage').textContent=festival?'JITGADHI FESTIVAL · '+progress16+'/3':'BUTWAL · ON FOOT'
+ $('name').textContent=paused?'Paused':festival?(progress16===3?'Festival complete':hosts[progress16][0]):Math.round(roam.distance)+' m walked'
+ $('tip').textContent=festival&&progress16<3?Math.round(Math.hypot(roam.u,roam.z-[3,19,47][progress16]))+' m · '+(roam.z>[3,19,47][progress16]?'toward entrance':'toward fort'):'W / S walk · A / D turn'
+ $('meter').textContent=festival?'Heritage reconstruction':'Approach a pedestrian'
+ $('action').hidden=$('service').hidden=true
+ $('talk16').hidden=paused||n<0
+ $('speed').textContent=Math.round(v*3.6)
+ $('pause').textContent=paused?'Resume':'Menu'
+}
+function talk16(){
+ if(!walking||paused)return
+ visitor=near16();if(visitor<0)return
+ paused=true;keys={};v=0;syncMarket();updateMotor()
+ const [title,np,en,choices,right]=hosts[visitor]
+ $('localTitle').textContent=festival?title:'स्थानीय · Local resident'
+ $('localNepali').textContent=np;$('localEnglish').textContent=en
+ $('reply16').textContent=festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':''
+ choices.forEach((label,j)=>{
+  const el=$('choice16'+j);el.textContent=label
+  el.onclick=()=>{
+   if(j!==right){$('reply16').textContent='फेरि सोच्नुहोस् · Try again';return}
+   if(festival&&visitor===progress16){progress16++;save16()}
+   $('reply16').textContent=festival&&progress16===3?'उत्सव पूरा भयो! · Festival complete':festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':'धन्यवाद! · Correct, thank you!'
+  }
+ })
+ $('chat16').showModal()
+}
+$('talk16').onclick=talk16
+$('bye16').onclick=()=>$('chat16').close()
+$('chat16').onclose=()=>{paused=false;keys={};resetTiming();syncMarket();hud()}
+
 function hud(){
+ if(walking){walkHud();return}
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
  $('cash').textContent='Rs '+cash
  const next=controls.find(([s])=>s>pos)
@@ -471,11 +574,16 @@ sheet.onlostpointercapture=()=>mapDrag=null
 sheet.onwheel=e=>{e.preventDefault();zoomAtlas(e.deltaY<0?2:.5)}
 globalThis.addEventListener?.('resize',()=>{if(atlasDialog.open)drawAtlas()})
 onkeydown=e=>{
+ if($('chat16').open)return
+ if(walking&&['m','c','h'].includes(key(e))&&festival)return
  if($('storyBook').open){if(!e.repeat&&key(e)==='b')toggleBook();return}
  if(key(e)==='b'&&!e.repeat&&!atlasDialog.open&&!$('panel').open&&!$('welcome').open){toggleBook();return}
  if(atlasDialog.open){if(!e.repeat&&key(e)==='m')toggleAtlas();return}
  if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
  if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
+if(key(e)==='e'&&!$('walk16').hidden){if(!e.repeat)walkMode(false);return}
+if(walking&&key(e)==='f'){if(!e.repeat)talk16();return}
+if(walking&&['h','c'].includes(key(e)))return
 if(key(e)==='h'){if(!e.repeat)honk();return}
 keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),f:$('service')})[key(e)]?.click()}
 onkeyup=e=>{keys[key(e)]=false;if(key(e)==='h')endHorn()}
@@ -487,6 +595,7 @@ for(const el of document.querySelectorAll('[data-k]')){
 const clamp=(z,a,b)=>Math.max(a,Math.min(b,z))
 function step(dt){
  if(paused)return
+ if(walking){walkStep(dt);return}
  if(roam){
   if(!fuel)return
   const start=roam.distance;roam.step(dt);consume(roam.distance-start);return
@@ -507,11 +616,16 @@ function step(dt){
  for(const [s,l] of cones)if(s>hit&&Math.abs(s-pos)<.8&&Math.abs(l-x)<.7){hit=s;v*=.25}
  warning=Math.max(0,warning-dt)
  for(const car of cars){
+  car.baseSpeed??=car.speed
+  const lead=cars.find(o=>o!==car&&o.l===car.l&&o.s>car.s&&o.s-car.s<16)
+  const slow=car.kind===1&&car.s%310>275
+  const desired=lead?Math.max(0,Math.min(car.baseSpeed,lead.speed+(lead.s-car.s-10)*.6)):slow?3:car.baseSpeed
+  car.speed+=clamp(desired-car.speed,-5*dt,2*dt)
   car.s+=car.speed*dt
-  if(Math.abs(car.l-x)<1.3&&car.s>=pos&&car.s-pos<4.4){
+  if(Math.abs(car.l-x)<1.3&&car.s>=pos&&car.s-pos<(car.kind===1?6:4.4)){
    warning=.9
    v=Math.min(v,car.speed)
-   pos=Math.max(before,car.s-4.4)
+   pos=Math.max(before,car.s-(car.kind===1?6:4.4))
   }
  }
  for(const [s,t] of controls){
@@ -653,6 +767,7 @@ function scene(){
  else if(config[0]===4){c.save();c.translate(w/2,h*.8);c.scale(h*.19,h*.19);carBody('#2682de');c.restore()}
  else bike()
  }else drawWorld()
+ if(festival)return
  if(roam)return roam.map()
  m.clearRect(0,0,232,348)
  const mx=s=>route?116+(west(s)-midWest)*mapScale:180-west(s)*1.55,my=s=>22+s/lengthM*304
@@ -682,7 +797,7 @@ function advance(seconds){
  const ticks=Math.floor((remainder+1e-10)/tick)
  remainder-=ticks*tick
  for(let i=0;i<ticks;i++)step(tick)
- if(riding){
+ if(riding&&!walking){
   clock=(clock+ticks*tick)%480
   saveTimer+=ticks*tick
   if(saveTimer>=2){persist();saveTimer=0}
@@ -704,4 +819,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=15"></script></html>
+</script><script src="world.js?v=16"></script></html>
