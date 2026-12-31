@@ -151,10 +151,10 @@
  grid.setAttribute('position',new T.Float32BufferAttribute(surf,3));grid.computeVertexNormals()
  const streets=mesh(city,grid,new T.MeshLambertMaterial({map:sideRoad,side:T.DoubleSide}),0,0,0)
  streets.visible=false
- function onStreet(u,z){
+ function onStreet(u,z,margin=0){
   return lanes.some(([a,b,d,e,r])=>{
    const dx=d-a,dz=e-b,t=clamp(((u-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
-   return (u-a-t*dx)**2+(z-b-t*dz)**2<(r-.25)**2
+   return (u-a-t*dx)**2+(z-b-t*dz)**2<(r-.25+margin)**2
   })
  }
  function freeRide(){
@@ -491,6 +491,63 @@
   }
   return {body,legs,start:i*65+10,side:i%2?1:-1}
  })
+ let fair
+ function buildFair(){
+  const f=new T.Scene();f.background=new T.Color(0xb4d5dc);f.fog=new T.Fog(0xe0d8b9,38,120)
+  f.add(new T.HemisphereLight(0xfff5e0,0xb89978,1.8))
+  const light=new T.DirectionalLight(0xffdfac,2.2);light.position.set(-12,23,9);f.add(light)
+  const land=group(f)
+  for(const z of [8,54]){
+   part(land,0x778f52,0,-.27,-z,140,.45,30)
+   part(land,0xbb9970,0,-.08,-z,13,.16,30)
+  }
+  part(land,0x39868e,0,-.52,-31,150,.25,17)
+  part(land,0x785132,0,-.13,-31,4.6,.26,16.2)
+  for(let n=0;n<20;n++){
+   part(land,0x513624,0,.005,-23-n*.8,4.5,.01,.03)
+   for(const d of [-1,1])part(land,iron,d*2.18,.54,-23-n*.8,.07,1.08,.07)
+  }
+  for(const d of [-1,1]){
+   part(land,iron,d*2.18,1.07,-31,.09,.09,16)
+   for(let n=0;n<9;n++){
+    part(land,0x637e50,d*(9+n*5),0,-74,12,6+n%4*3,17,sphere)
+    const z=n<5?n*5:43+(n-5)*4
+    part(land,0x563a2b,d*7,2,-z,.35,4,.35)
+    part(land,0x416a42,d*7,4,-z,2,2.4,2,sphere)
+   }
+   part(land,0x95492f,d*8,1.7,-54,13,3.4,2)
+   for(let n=0;n<10;n++)part(land,0xb76846,d*(2+n*1.34),3.72,-54,.78,.68,2)
+   for(let n=0;n<12;n++)part(land,0x713a27,d*8,.28*n,-52.98,13,.022,.04)
+  }
+  part(land,0x853926,0,3.22,-54,3.4,.7,2)
+  part(land,0x391e18,0,1.5,-54,3,3,.3)
+  pipe(land,metal,.055,[3,0,-52],[3,10,-52])
+  const flag=texture(256,320,p=>{
+   p.fillStyle='#173777';p.beginPath();p.moveTo(0,0);p.lineTo(232,155);p.lineTo(92,155);p.lineTo(256,318);p.lineTo(0,318);p.fill()
+   p.fillStyle='#c7123d';p.beginPath();p.moveTo(9,17);p.lineTo(200,146);p.lineTo(70,146);p.lineTo(232,309);p.lineTo(9,309);p.fill()
+   p.fillStyle='white';p.beginPath();p.arc(57,101,27,0,Math.PI);p.fill()
+   for(let n=0;n<12;n++){p.save();p.translate(69,245);p.rotate(n*Math.PI/6);p.fillRect(-6,-32,12,32);p.restore()}
+  })
+  mesh(land,new T.PlaneGeometry(2.1,2.65),new T.MeshBasicMaterial({map:flag,alphaTest:.5,side:T.DoubleSide}),4.04,8.68,-52)
+  for(let i=0;i<3;i++){
+   const z=[3,19,47][i],d=i===1?1:-1
+   const npc=walkers[i].body.clone();npc.visible=true;npc.position.set(d*1.15,0,-z);npc.rotation.y=Math.PI;land.add(npc)
+   part(land,0x70492d,d*3.7,.48,-z,3,.96,1.3)
+   part(land,[0xb04b26,0xe59a28,0x225758][i],d*3.7,2.6,-z,3.6,.24,2)
+   for(const side of [-1,1])part(land,iron,d*3.7+side*1.4,1.6,-z,.07,2,.07)
+   const sign=texture(512,112,p=>{p.fillStyle='#102730';p.fillRect(0,0,512,112);p.fillStyle='#ffe696';p.font='bold 40px sans-serif';p.textAlign='center';p.fillText(hosts[i][0],256,70,486)})
+   mesh(land,new T.PlaneGeometry(3.6,.79),new T.MeshBasicMaterial({map:sign}),d*3.7,2.24,1-z)
+   for(let j=0;j<14;j++)part(land,j%2?amber:red,-6+j*.9,3.75-.65*Math.sin(j*.24),-z,.33,.42,.04)
+  }
+  return f
+ }
+ globalThis.makeWalk=freeRide
+ globalThis.walkable=(u,z)=>onStreet(u,z,2.7)
+ globalThis.nearLocal=p=>walkers.findIndex(({body})=>body.visible&&Math.hypot(body.position.x-p.u,body.position.z+p.z)<4)
+ function eyes(origin,angle){
+  cam.position.copy(origin);cam.position.y=1.62+.026*Math.sin(roam.distance*3.6)
+  cam.rotation.set(-.11,angle,0,'YXZ')
+ }
  let walkTime=0,lastDraw=performance.now(),bounce=0,rate=0
  const obstacles=cones.map(([s,l])=>{
   const g=group(city);g.position.copy(at(s,l))
@@ -500,6 +557,21 @@
  })
  const traffic=cars.map(car=>{
   const g=group(city)
+  if(car.kind){
+   const bus=car.kind===1,L=bus?7:2.65,W=bus?2.28:1.37
+   part(g,bus?0xe2c498:0x18845d,0,.79,0,W,.95,L)
+   part(g,0x263941,0,1.59,0,W*.97,.77,L*.98)
+   part(g,bus?0x2f7293:0x24282b,0,2.04,0,W,.16,L)
+   for(const d of [-1,1]){
+    for(let j=0;j<(bus?7:2);j++)part(g,metal,d*W*.49,1.61,-L*.42+j,.045,.81,.064)
+    part(g,red,d*W*.37,.74,L*.503,.17,.29,.04)
+    for(const a of [-1,1])if(bus||a>0)pipe(g,black,.34,[d*W*.4,.34,a*L*.31],[d*W*.52,.34,a*L*.31])
+   }
+   if(!bus)pipe(g,black,.31,[-.1,.31,-1],[.1,.31,-1])
+   const board=texture(256,64,p=>{p.fillStyle='#173535';p.fillRect(0,0,256,64);p.fillStyle='#fff4ce';p.font='bold 38px sans-serif';p.textAlign='center';p.fillText(bus?'बुटवल बस':'टेम्पो',128,46)})
+   mesh(g,new T.PlaneGeometry(W*.79,.4),new T.MeshBasicMaterial({map:board}),0,1.56,L*.5+.02)
+   return g
+  }
   part(g,car.color,0,.66,0,1.8,.78,3.7)
   part(g,0x273f51,0,1.22,0,1.62,.54,2.28)
   part(g,car.color,0,1.51,0,1.68,.09,2.35)
@@ -986,6 +1058,9 @@
   if(!paused)walkTime+=dt
   const z=roam?roam.z:south(pos),distance=roam?roam.distance:pos
   const origin=roam?new V(roam.u,.07,-z):at(pos,x)
+  if(globalThis.cityWalking?.festival()){
+   fair??=buildFair();eyes(origin,roam.angle);renderer.render(fair,cam);return
+  }
   environment(paused?0:dt,origin)
   const angle=roam?roam.angle:yaw(pos)
   for(const {body,legs,start,side} of walkers){
@@ -1090,12 +1165,17 @@
   if(!cockpit||paused)gaze=null
   if(!gaze){lookX*=Math.exp(-dt*10);lookY*=Math.exp(-dt*10)}
   if(cockpit){cam.rotation.reorder('YXZ');cam.rotation.y-=lookX;cam.rotation.x-=lookY}
+  if(globalThis.cityWalking?.active()){
+   eyes(origin,angle);moto.visible=hd.visible=car.visible=shade.visible=gauge.visible=false
+   $('dial').style.visibility=''
+  }
   sky.position.copy(cam.position)
   renderer.render(city,cam)
  }
  function show(active){
   if(!active)$('dial').style.visibility=''
   if(!active&&roam)toggleRide()
+  if($('walk16'))$('walk16').hidden=$('tour16').hidden=!active||!!route
   $('explore').hidden=!active||!!route
   lastDraw=performance.now();samples=elapsed=0
   globalThis.drawWorld=active?draw:null
