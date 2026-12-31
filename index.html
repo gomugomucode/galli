@@ -45,11 +45,24 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #dismiss{position:absolute;right:12px;top:12px;padding:6px 11px;font-size:18px}
 #welcome footer{position:static;margin-top:14px;font-size:11px;color:#aac2c5;transform:none}
 @media(max-height:480px){#welcome h1{font-size:32px;margin:4px 0}#welcome p{font-size:15px;margin:6px 0}}
+#atlasDialog{width:min(94vw,690px);padding:16px;max-height:96dvh}
+#routeSheet{position:static;display:block;height:clamp(160px,calc(94dvh - 205px),610px);border-radius:12px;touch-action:none;cursor:grab;margin:10px 0}
+#closeAtlas{float:right;font-size:20px;padding:6px 13px}
+#routeTitle{font-size:clamp(14px,4vw,21px)}
+#routeInfo,#mapKey{font-size:12px;color:#b5cbd1;margin-top:5px}
+#mapTools{display:flex;gap:6px;justify-content:center}
+#mapTools button{padding:9px 11px}
+#nav{gap:4px}#nav small{font-size:10px}
+#gl{touch-action:none}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
 <section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button></section>
-<section id="nav"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span></section>
+<button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
+<dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
+<canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
+<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="fitAtlas">Full route</button></div>
+<div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
@@ -58,7 +71,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
 <button id="enterRide">Enter game →</button>
-<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu</footer>
+<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map</footer>
 </dialog>
 <dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
@@ -310,7 +323,91 @@ $('dismiss').onclick=$('enterRide').onclick=leaveMenu
 $('pause').onclick=()=>{if(paused){paused=false;resetTiming();hud()}else openMenu()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
-onkeydown=e=>{if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
+const atlasDialog=$('atlasDialog'),sheet=$('routeSheet')
+let mapPaused=false,zoomMap=1,panX=0,panY=0,mapDrag=null
+function drawAtlas(){
+ const g=sheet.getContext('2d'),W=sheet.clientWidth,H=sheet.clientHeight
+ if(!W||!H)return
+ sheet.width=W*2;sheet.height=H*2;g.scale(2,2)
+ const southAt=s=>{
+  let j=1;while(j<road.length-1&&road[j][0]<s)j++
+  const t=(s-road[j-1][0])/(road[j][0]-road[j-1][0])
+  return (trace[0][1]-trace[j-1][1]+t*(trace[j-1][1]-trace[j][1]))*.11082
+ }
+ const geo=globalThis.routeGeometry,span=southAt(lengthM)
+ const units=Math.min((H-62)/span,(W-90)/Math.max(1,Math.max(...offset)-Math.min(...offset),route?0:330))*zoomMap
+ const X=u=>W/2+(midWest-u)*units+panX,Y=z=>H/2+(z-span/2)*units+panY
+ const atMap=s=>[X(west(s)),Y(southAt(s))]
+ const me=roam?[X(roam.u),Y(roam.z)]:atMap(pos)
+ if(centerMap){panX+=W/2-me[0];panY+=H/2-me[1];centerMap=false;return drawAtlas()}
+ g.fillStyle='#10262c';g.fillRect(0,0,W,H)
+ g.lineCap='round';g.lineJoin='round'
+ if(geo){
+  g.fillStyle='#254047'
+  for(const [,,ring] of geo.footprints){
+   g.beginPath();for(const [u,z] of ring)g.lineTo(X(u),Y(z));g.fill()
+  }
+  g.strokeStyle='#46616a'
+  if(!route)for(const [a,b,d,e,r] of geo.lanes){
+   g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(d),Y(e));g.lineWidth=Math.max(1,r*units*2);g.stroke()
+  }
+ }
+ function path(start,end,color,width){
+  g.beginPath();g.moveTo(...atMap(start))
+  road.forEach(([s,u],j)=>{if(s>start&&s<end)g.lineTo(X(u),Y((trace[0][1]-trace[j][1])*.11082))})
+  g.lineTo(...atMap(end));g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ path(0,lengthM,'#071719',10);path(0,lengthM,'#75939c',5)
+ if(!roam&&index<3)path(pos,jobs[index][2],'#dfff64',6)
+ function dot(x,y,color,r){
+  g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill();g.strokeStyle='#08232c';g.lineWidth=2;g.stroke()
+ }
+ g.font='bold 12px system-ui';g.textBaseline='middle'
+ function tag(x,y,label,color){
+  const width=g.measureText(label).width+12
+  const left=x+width+17<W?x+14:x-width-14
+  g.fillStyle='#091c23ed';g.fillRect(left,y-11,width,22);g.fillStyle=color;g.fillText(label,left+6,y)
+ }
+ for(const [s,t] of controls){
+  const [x,y]=atMap(s)
+  if(t==='Petrol'||zoomMap>=3){dot(x-11,y,t==='Petrol'?'#ffba56':'#ffa4ac',5);if(zoomMap>=3)tag(x-11,y,t,'#ffce86')}
+ }
+ for(const [s,name] of [[0,stops[route]],...jobs.map(j=>[j[2],j[1]])]){
+  const [x,y]=atMap(s);dot(x,y,'#fff',6);tag(x,y,name,'white')
+ }
+ dot(...me,'#fff',10);dot(...me,'#32c6ff',7)
+ g.fillStyle='#dfff64';g.fillText('↑ N',14,19)
+}
+let centerMap=false
+function toggleAtlas(){
+ if(atlasDialog.open){atlasDialog.close();return}
+ mapPaused=paused;paused=true;keys={};endHorn();updateMotor()
+ zoomMap=1;panX=panY=0;centerMap=false
+ $('routeTitle').textContent=stops[route]+' → '+stops[route+1]
+ $('routeInfo').textContent=(lengthM/1000).toFixed(2)+' km · '+(roam?'Free ride':index===3?'Shift complete':jobs[index][1]+' in '+Math.max(0,Math.round(jobs[index][2]-pos))+' m')
+ atlasDialog.showModal();drawAtlas()
+}
+$('nav').onclick=$('closeAtlas').onclick=toggleAtlas
+atlasDialog.onclose=()=>{paused=mapPaused;keys={};mapDrag=null;resetTiming();hud()}
+function zoomAtlas(f){
+ const old=zoomMap;zoomMap=clamp(old*f,1,32)
+ panX*=zoomMap/old;panY*=zoomMap/old
+ if(zoomMap===1)panX=panY=0
+ drawAtlas()
+}
+$('plusAtlas').onclick=()=>zoomAtlas(2)
+$('minusAtlas').onclick=()=>zoomAtlas(.5)
+$('locateAtlas').onclick=()=>{zoomMap=Math.max(zoomMap,route?16:4);centerMap=true;drawAtlas()}
+$('fitAtlas').onclick=()=>zoomAtlas(0)
+sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);mapDrag=[e.clientX-panX,e.clientY-panY]}
+sheet.onpointermove=e=>{if(mapDrag){panX=e.clientX-mapDrag[0];panY=e.clientY-mapDrag[1];drawAtlas()}}
+sheet.onlostpointercapture=()=>mapDrag=null
+sheet.onwheel=e=>{e.preventDefault();zoomAtlas(e.deltaY<0?2:.5)}
+globalThis.addEventListener?.('resize',()=>{if(atlasDialog.open)drawAtlas()})
+onkeydown=e=>{
+ if(atlasDialog.open){if(!e.repeat&&key(e)==='m')toggleAtlas();return}
+ if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
+ if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
 if(key(e)==='h'){if(!e.repeat)honk();return}
 keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),f:$('service')})[key(e)]?.click()}
 onkeyup=e=>{keys[key(e)]=false;if(key(e)==='h')endHorn()}
@@ -535,4 +632,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=13"></script></html>
+</script><script src="world.js?v=14"></script></html>
