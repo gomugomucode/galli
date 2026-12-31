@@ -2,7 +2,8 @@
  const mode=$('mode'),canvas=$('gl')
  try{
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
- const renderer=new T.WebGLRenderer({canvas,antialias:true})
+ let lite=typeof useLite==='function'&&useLite()
+ const renderer=new T.WebGLRenderer({canvas,antialias:!lite})
 
  const footprints=await (await fetch(route?'route'+route+'.json':'butwal.json')).json()
  const city=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.04,250)
@@ -392,6 +393,71 @@
    street.push([s,g])
   }
  }
+ // Mobile-friendly market carts: one shared atlas, batched by the existing
+ // 80 m street groups. These are illustrative vendors, not surveyed shops.
+ if(pilot){
+  const titles=['चिया र नास्ता','ताजा फलफूल','फूलमाला','तातो मःमः']
+  const palette=['#883627','#17644f','#ba5922','#234667','#dfad69','#322b27','#ece1bf','#95a0a4','#e8a731','#ac3924','#71853d','#e68129']
+  const fabric=texture(512,256,p=>{
+   for(let n=0;n<4;n++){
+    p.fillStyle=palette[n];p.fillRect(0,n*48,512,48)
+    p.fillStyle='#fff9d9';p.textAlign='center';p.font='bold 37px sans-serif'
+    p.fillText(titles[n],256,n*48+37,450)
+   }
+   palette.forEach((color,n)=>{p.fillStyle=color;p.fillRect(n*42,192,42,64)})
+  })
+  fabric.wrapS=fabric.wrapT=T.ClampToEdgeWrapping
+  const cartMat=new T.MeshLambertMaterial({map:fabric})
+  const cacheGeo=new Map()
+  function cartPiece(g,n,x,y,z,w,h,d,shape=cube){
+   const key=shape.id+':'+n
+   if(!cacheGeo.has(key)){
+    const geo=shape.clone(),uv=geo.attributes.uv
+    for(let j=0;j<uv.count;j++){
+     if(n<0)uv.setXY(j,.02+.96*uv.getX(j),1-((-n-1)*48+46-44*uv.getY(j))/256)
+     else uv.setXY(j,(n*42+21)/512,.125)
+    }
+    cacheGeo.set(key,geo)
+   }
+   return part(g,cartMat,x,y,z,w,h,d,cacheGeo.get(key))
+  }
+  const produce=new T.IcosahedronGeometry(1,0),pot=new T.CylinderGeometry(.5,.47,1,10)
+  const label=new T.PlaneGeometry(),tire=new T.TorusGeometry(.26,.038,5,12)
+  for(let n=0;n<20;n++){
+   const s=14+n*80,side=n%2?1:-1,type=(n+1)%4
+   if(controls.some(([d])=>Math.abs(s-d-4)<7))continue
+   const u=west(s)+side*5.12,z=south(s)
+   if(side<0&&Math.abs(s-1-Math.round((s-1)/31)*31)<2)continue
+   if([-1.3,0,1.3].some(d=>onStreet(u,z+d)||onStreet(u+.63*side,z+d)))continue
+   const cart=group(city)
+   cart.position.set(u,.055,-z);cart.rotation.y=-side*Math.PI/2
+   cartPiece(cart,type,0,.61,0,2.08,.43,.87)
+   cartPiece(cart,4,0,.85,0,2.19,.085,.99)
+   for(const d of [-1,1]){
+    cartPiece(cart,5,d*.95,1.56,-.36,.057,1.55,.057)
+    for(const k of [-1,1])cartPiece(cart,5,d*.73,.302,k*.44,1,1,1,tire)
+   }
+   for(let j=-3;j<=3;j++)cartPiece(cart,j%2?type:6,j*.335,2.32,0,.337,.06,1.29).rotation.x=.13
+   cartPiece(cart,type,0,2.08,.59,2.36,.34,.069)
+   cartPiece(cart,-type-1,0,2.08,.628,2.31,.32,1,label)
+   if(type===0||type===3){
+    for(let j=0;j<3;j++){
+     const x=j*.52-.53,h=type===0?.34:.44
+     cartPiece(cart,7,x,.895+h/2,0,.42,h,.42,pot)
+     cartPiece(cart,6,x,.91+h,0,.45,.044,.45,pot)
+     cartPiece(cart,5,x,.96+h,0,.084,.064,.084,pot)
+    }
+   }else{
+    for(let j=0;j<3;j++){
+     cartPiece(cart,4,j*.66-.66,.96,0,.6,.13,.7)
+     for(let k=0;k<6;k++)cartPiece(cart,type===1?8+j:11-j%2,j*.66-.86+.2*(k%3),1.09,.24-.37*Math.floor(k/3),.125,.123,.155,produce)
+    }
+   }
+   street.push([s,cart])
+  }
+ }
+
+
  // Street groups share materials, including emissive lights.
  const sections=new Map()
  for(const [s,obj] of street){
@@ -602,7 +668,7 @@
  mesh(seat,new T.PlaneGeometry(.44,.22),new T.MeshBasicMaterial({map:logo}),0,1.17,.481)
  part(seat,black,0,1.34,.316,.494,.035,.35)
  renderer.shadowMap.type=T.PCFSoftShadowMap
- renderer.shadowMap.enabled=true
+ renderer.shadowMap.enabled=!lite
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
  Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:135})
  sun.shadow.camera.updateProjectionMatrix()
@@ -744,7 +810,7 @@
    fastWindows>=3?Math.min(1,quality+.15):quality
   if(next!==quality){
    quality=next;fastWindows=0;width=0
-   renderer.shadowMap.enabled=quality>.7
+   renderer.shadowMap.enabled=!lite&&quality>.7
   }
  }
  // CC0 models https://tevy.dev/models/ — pinned v1, loaded on demand.
@@ -833,6 +899,7 @@
   screen.needsUpdate=true
  }
  function imported(i,origin,angle,distance){
+  if(lite){hd.visible=false;return}
   if(i<3&&!cache[i])loadBike(i)
   const bike=cache[i]
   hd.visible=!!bike
@@ -908,10 +975,12 @@
  }
  canvas.onlostpointercapture=()=>gaze=null
  function draw(){
-  adapt(performance.now()-lastDraw)
+  const nextLite=typeof useLite==='function'&&useLite()
+  if(lite!==nextLite){lite=nextLite;width=0;quality=1;renderer.shadowMap.enabled=!lite;elapsed=samples=0}
+  if(riding||v>0)adapt(performance.now()-lastDraw)
   if(w!==width||h!==height){
    width=w;height=h;cam.aspect=w/h;cam.updateProjectionMatrix()
-   renderer.setPixelRatio(quality*Math.min(1,Math.sqrt(1450000/(w*h))));renderer.setSize(w,h,false)
+   renderer.setPixelRatio(quality*Math.min(1,Math.sqrt((lite?600000:1450000)/(w*h))));renderer.setSize(w,h,false)
   }
   const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/1000);lastDraw=now
   if(!paused)walkTime+=dt
@@ -927,8 +996,8 @@
    legs[0].rotation.x=.38*Math.sin(phase*5);legs[1].rotation.x=-legs[0].rotation.x
   }
   sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(skyOffset)
-  for(const [section,obj] of chunks)obj.visible=section*90<z+205&&(section+1)*90>z-(roam?205:62)
-  for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+204
+  for(const [section,obj] of chunks)obj.visible=section*90<z+(lite?135:205)&&(section+1)*90>z-(roam?205:62)
+  for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+(lite?140:204)
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
    const car=cars[i];g.visible=!roam&&car.s>pos-8&&car.s<pos+170
