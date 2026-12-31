@@ -520,6 +520,105 @@
   }
   return {body,legs,arms,start:i*65+10,side:i%2?1:-1}
  })
+ // Fictional shopfronts on mapped streets. Reuse a bounded set of GPU buffers.
+ const quarter=group(city),plots=[],crowd=[],pools=new Map()
+ const wheel18=new T.TorusGeometry(.28,.065,6,14),tank18=new T.CylinderGeometry(.68,.68,1.3,10)
+ const stamp=new T.Object3D(),base=new T.Object3D(),tint=new T.Color()
+ const wall18=new T.MeshLambertMaterial(),walls=[0xc3a891,0xe0c799,0xb27959,0x9bada1,0xd1b7a5,0xb89381]
+ let lastU=Infinity,lastZ=Infinity,oldLite
+ function put(g,color,x,y,z,w,h,d,rz=0,ry=0){
+  let o=pools.get(g)
+  if(!o){
+   o=new T.InstancedMesh(g,fronts.includes(g)?fronts.mat:wall18,g===cube?3200:100)
+   o.count=0;o.frustumCulled=false;quarter.add(o);pools.set(g,o)
+  }
+  stamp.position.set(x,y,z);stamp.rotation.set(0,ry,rz);stamp.scale.set(w,h,d);stamp.updateMatrix()
+  stamp.matrix.premultiply(base.matrix);o.setMatrixAt(o.count,stamp.matrix)
+  if(color!==null)o.setColorAt(o.count,tint.setHex(color))
+  o.count++
+ }
+ function rowHouse({x,z,yaw,seed},n){
+  base.position.set(x,.06,-z);base.rotation.y=yaw;base.updateMatrix()
+  const floors=1+seed%3,H=3.2+floors*2.9,accent=[0x943b2d,0x1b635f,0xb97a2a,0x315470][seed%4]
+  put(cube,walls[seed%6],0,H/2,-3.9,8,H,7.8)
+  put(fronts[seed%12],null,0,1.55,.03,7.82,3,1)
+  put(cube,accent,0,2.42,.58,7.97,.15,1.25)
+  put(cube,0xbcae99,0,.07,.84,8,.14,1.68)
+  for(let j=0;j<floors;j++){
+   let y=3.15+j*2.9
+   put(cube,0xe2d9c6,0,y,.4,8.2,.18,1.12)
+   for(let k of [-2.55,0,2.55]){
+    put(cube,0x35434a,k,y+1.36,.055,1.68,1.88,.11)
+    put(cube,0x94a5a5,k,y+1.36,.12,.065,1.88,.04)
+    put(cube,0x323539,k,y+.56,.91,.06,1,.06)
+   }
+   put(cube,0x33363a,0,y+1,.91,8,.07,.07)
+   put(cube,accent,0,y+.45,.91,8,.38,.08)
+  }
+  put(cube,0xbcb4a7,0,H,-3.55,8.3,.2,8.7)
+  put(tank18,0x242627,2,H+.76,-1.4,1,1,1)
+  if(n%3===0){
+   put(cube,0x265459,-1,1.14,.58,.47,.72,.28)
+   put(cube,0xb97952,-1,1.68,.58,.31,.36,.29)
+   put(cube,0x242124,-1,1.88,.58,.33,.12,.31)
+   for(const k of [-1.26,-.74])put(cube,0xb97952,k,1.27,.77,.12,.14,.47)
+   put(cube,0x835231,-1,.68,1.26,2.4,.86,.85)
+   put(cube,accent,-1,2.13,1.23,2.7,.14,1.24)
+   for(let k of [-2,0])put(cube,0x434033,k,1.55,1.27,.05,1.15,.05)
+   for(let k=0;k<6;k++)put(cube,[0xeb992a,0x92a344,0xae3920][k%3],-1.95+k*.38,1.24,1.25,.34,.26,.68)
+  }
+  if(n%2===0){
+   for(let k of [1.25,2.67])put(wheel18,0x191c21,k,.35,1.97,1,1,1)
+   put(cube,0x2e3338,1.9,.53,1.97,1.5,.23,.35)
+   put(cube,accent,2.18,.79,1.97,.65,.36,.42,.19)
+   put(cube,0x212327,1.51,.87,1.97,.83,.16,.39,-.09)
+   put(cube,0xaaa79d,2.55,.76,1.97,.09,.97,.1,.31)
+   put(cube,0x24262b,2.42,1.22,1.97,.09,.08,.69)
+   put(cube,0xffeab9,2.69,1,1.97,.2,.25,.25)
+  }
+ }
+ function district(){
+  quarter.visible=!!(pilot&&roam&&cells)
+  if(!quarter.visible)return
+  const {u,z}=roam
+  if(Math.hypot(u-lastU,z-lastZ)<18&&oldLite===lite)return
+  lastU=u;lastZ=z;oldLite=lite;plots.length=0;crowd.length=0
+  for(const o of pools.values())o.count=0
+  const range=lite?80:122,ways=new Set()
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)
+   for(const road of nearby(u+i*64,z+j*64))ways.add(road)
+  const candidates=[]
+  for(const [a,b,c,d,r] of ways){
+   const L=Math.hypot(c-a,d-b),count=Math.floor(L/10)
+   for(let k=0;k<count;k++){
+    const t=(k+.5)/count,X=a+t*(c-a),Z=b+t*(d-b)
+    if(Math.hypot(X-u,Z-z)>range||Z>=-35&&Z<1610&&X>=-110&&X<184)continue
+    for(const side of [-1,1]){
+     const nx=side*(d-b)/L,nz=side*(a-c)/L
+     const x=X+nx*(r+2.6),y=Z+nz*(r+2.6)
+     const cx=x+nx*3.9,cz=y+nz*3.9
+     if(onStreet(cx,cz,5.9)||onStreet(x,y,1.7))continue
+     candidates.push({x,z:y,cx,cz,yaw:Math.atan2(-nx,nz),seed:Math.abs(Math.round(X*71+Z*53+side*11)),dist:Math.hypot(cx-u,cz-z)})
+    }
+   }
+  }
+  for(const p of candidates.sort((a,b)=>a.dist-b.dist)){
+   if(plots.some(q=>Math.hypot(q.cx-p.cx,q.cz-p.cz)<9.3))continue
+   rowHouse(p,Math.floor(p.seed/7));plots.push(p)
+   if(plots.length>=(lite?24:44))break
+  }
+  for(const o of pools.values()){
+   o.visible=o.count>0;o.instanceMatrix.needsUpdate=true
+   if(o.instanceColor)o.instanceColor.needsUpdate=true
+  }
+  crowd.push(...plots.slice(0,lite?4:8))
+ }
+ if(pilot&&$('visit18'))$('visit18').onclick=()=>{
+  if(!cells||walking)return
+  if(!roam)toggleRide()
+  Object.assign(roam,{u:268,z:522.2,angle:-Math.atan2(10,171),distance:0,edge:false})
+  v=lean=0;keys={};auto=riding=false;mapPaused=false;atlasDialog.close()
+ }
  let fair
  function buildFair(){
   const f=new T.Scene();f.background=new T.Color(0xb4d5dc);f.fog=new T.Fog(0xe0d8b9,38,120)
@@ -1104,7 +1203,20 @@
   }
   environment(paused?0:dt,origin)
   const angle=roam?roam.angle:yaw(pos)
+  district()
+  let pedestrian=0
   for(const {body,legs,arms,start,side} of walkers){
+   const p=quarter.visible&&crowd[pedestrian++]
+   if(p){
+    const time=walkTime*.57+p.seed,step=Math.sin(time)*2.45
+    const dx=Math.cos(p.yaw),dz=Math.sin(p.yaw),swing=Math.cos(time)*Math.sin(step*4)
+    body.visible=true
+    body.position.set(p.x+dx*step+dz*2.39,.08+.035*Math.abs(swing),-p.z-dz*step+dx*2.39)
+    body.rotation.y=p.yaw+(Math.cos(time)>0?-1:1)*Math.PI/2
+    legs[0].rotation.x=.43*swing;legs[1].rotation.x=-.43*swing
+    arms[0].rotation.x=-.31*swing;arms[1].rotation.x=.31*swing
+    continue
+   }
    const phase=walkTime+start,s=start+14*Math.sin(phase*.085)
    body.visible=Math.abs(z-s)<95
    if(!body.visible)continue
