@@ -1,0 +1,106 @@
+#who0 { position: relative; z-index: 2; height: 0px; }
+#title #who0 .c { position: absolute; left: max(calc(var(--u)*5),env(safe-area-inset-left)); bottom: 0px; }
+#who0 .r { display: flex; gap: max(8px,calc(var(--u)*1.4)); }
+@media (max-height: 520px) {
+  #title { --fw: max(62px,min(max(95px,var(--u)*17.4),(50vw - var(--u)*48.5 - 28px)/2,22.5vh)); }
+  #title #who0 .c { bottom: calc(var(--u)*-9.6); }
+}
+@media (max-height: 520px) and (max-width: 740px) and (min-aspect-ratio: 1 / 1) {
+  #title.who0 .bikes { transform: translateX(24px); }
+}
+@media (min-aspect-ratio: 1001 / 1000) {
+  #title.who0.four { --r4: calc(max(var(--u)*5,env(safe-area-inset-left,0px)) + var(--fw)*2 + max(8px,var(--u)*1.4)); --w4: min(max(104px,var(--u)*20)*4 + var(--u)*6,100vw - var(--r4) - 28px - max(var(--u)*5,env(safe-area-inset-right,0px))); }
+  #title.who0.four .she { max-width: var(--w4); }
+  #title.who0.four .bikes { transform: translateX(max(0px,var(--r4) + 18px + var(--w4)/2 - 50vw)); }
+}
+@media (min-aspect-ratio: 1001 / 1000) and (max-height: 520px) {
+  #title.who0 #who0 .c { left: max(0px,var(--u)*5 - env(safe-area-inset-left,0px)); }
+  #title.who0.four { --w4: min(max(108px,var(--u)*29)*4 + 36px,100vw - var(--r4) - 28px - max(var(--u)*5,env(safe-area-inset-right,0px))); }
+}
+@media (min-aspect-ratio: 1001 / 1000) {
+  #title.who0.four.city { --g4: max(12px,var(--u)*2); --c4: calc(max(var(--u)*5,env(safe-area-inset-right,0px)) + var(--cw,var(--fw))*2 + max(8px,var(--u)*1.4)); --w4: min(max(104px,var(--u)*20)*4 + var(--u)*6,100vw - var(--r4) - var(--c4) - var(--g4)*2); }
+  #title.who0.four.city .bikes { transform: translateX(min(50vw - var(--c4) - var(--g4) - var(--w4)/2,max(0px,var(--r4) + var(--g4) + var(--w4)/2 - 50vw))); }
+}
+@media (min-aspect-ratio: 1001 / 1000) and (max-height: 520px) {
+  #title.who0.city #city0 .c { right: max(0px,var(--u)*5 - env(safe-area-inset-right,0px)); }
+  #title.who0.four.city { --w4: min(max(108px,var(--u)*29)*4 + 36px,100vw - var(--r4) - var(--c4) - var(--g4)*2); }
+  #title.who0.four.city .she { gap: 8px; }
+  #title.who0.four.city #city0 h2 { white-space: normal; line-height: 1.05; max-width: calc(var(--cw,var(--fw))*2 + 12px); }
+}
+@media (min-aspect-ratio: 1001 / 1000) and (max-height: 520px) and (min-width: 781px) {
+  #title.who0.city:not(.four) .she { max-width: calc(100vw - 16px - 2*(max(var(--u)*5,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) + max(var(--fw),var(--cw,0px))*2 + max(8px,var(--u)*1.4))); }
+}
+@media (max-aspect-ratio: 1 / 1) {
+  #title { --fh: calc(var(--u)*16.6); --fw: calc(var(--fh)*.86); }
+  #title.who0 .mark { top: max(56px,calc(var(--u)*9)); }
+  #title.who0 h1 { font-size: calc(var(--u)*8.5); }
+  #title.who0 .np, #title.who0 .sub { display: none; }
+  #title.who0 .bikes { position: relative; z-index: 1; margin-bottom: calc(var(--u)*-9); }
+  #title #who0 .c { position: fixed; left: 0px; right: 0px; top: calc(max(56px,var(--u)*9) + var(--u)*9.4); bottom: auto; text-align: center; }
+  #title #who0 .r { justify-content: center; }
+  #title #who0 .sure { left: 50%; bottom: auto; top: calc(100% + 10px); transform: translateX(-50%); }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-aspect-ratio: 1 / 2) and (max-height: 634.9px) {
+  #title { --fh: calc(var(--u)*17.4); }
+  #title.who0 .bikes { display: none; }
+  #title.who0 h1 { font-size: calc(var(--u)*7); }
+  #title #who0 .c { top: calc(max(56px,var(--u)*9) + var(--u)*7.6); }
+  #title #who0 h2 { margin-bottom: 3px; }
+  #title.who0 .tell { padding-top: calc(var(--u)*1); }
+  #title.who0.ready .tell { flex-wrap: nowrap; align-items: center; }
+  #title.who0 #cont { max-width: 54vw; font-size: max(14px,calc(var(--u)*2.3)); }
+  #title.who0 .inside { padding-top: calc(var(--u)*1.4); gap: calc(var(--u)*1.6); }
+  #title.who0 #go { height: calc(var(--u)*7.4); }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-aspect-ratio: 1 / 2) and (max-height: 509.9px) {
+  #title.who0 { --fh: calc(var(--u)*17.4); --fw: max(66px,calc(var(--fh)*.86)); }
+  #title.who0 h1 { display: none; }
+  #title #who0 .c { top: 58px; }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-aspect-ratio: 1 / 2) and (min-height: 635px) {
+  #title { --fh: calc(var(--u)*13.4); --fw: calc(var(--fh)*.94); }
+  #title.who0 h1 { font-size: calc(var(--u)*7); }
+  #title #who0 .c { top: calc(max(56px,var(--u)*9) + var(--u)*7.6); }
+  #title #who0 h2 { margin-bottom: 3px; }
+  #title.who0 .bikes { margin-bottom: calc(var(--u)*-14 + 14px); }
+  #title.who0.ask .bikes { margin-bottom: calc(var(--u)*-14 + 6px); }
+  #title.who0 .bikes p { padding-bottom: 3px; }
+  #title.who0 .she img { height: calc(var(--u)*9.2); object-fit: cover; object-position: 50% 30%; }
+  #title.who0 .tell { padding-top: calc(var(--u)*1); }
+  #title.who0.ready .tell { flex-wrap: nowrap; align-items: center; }
+  #title.who0 #cont { max-width: 54vw; font-size: max(14px,calc(var(--u)*2.3)); }
+  #title.who0 .inside { padding-top: calc(var(--u)*1.4); gap: calc(var(--u)*1.6); }
+  #title.who0 #go { height: calc(var(--u)*7.4); }
+}
+@media (max-aspect-ratio: 1 / 1) {
+  #title.who0 .inside { align-items: start; }
+}
+#title:is(.asks, .invite, .ask.whos) #who0, .back9 #title #who0 { display: none; }
+.go #who0 { opacity: 0; transition: opacity 0.5s 0.1s; pointer-events: none; }
+#title #who0 h2 { margin: 0 0 max(5px,calc(var(--u)*1)); font: 400 max(20px,calc(var(--u)*3))/1.1 Marcellus,serif; letter-spacing: 0px; text-transform: none; color: var(--ivory); text-shadow: rgb(13, 11, 9) 0px 1px 10px, rgba(13, 11, 9, 0.627) 0px 0px 3px; }
+#title #who0 .f { position: relative; flex: 0 0 auto; width: var(--fw); height: var(--fh); margin: 0px; padding: 0px; border: 0px; border-radius: 5px; overflow: hidden; background: rgb(33, 34, 37); color: rgb(255, 255, 255); box-shadow: rgba(0, 0, 0, 0.467) 0px 4px 18px; cursor: pointer; }
+#who0 .f img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; opacity: 0.7; transition: opacity 0.2s; }
+#who0 .f:hover img, #who0 .f[aria-pressed="true"] img { opacity: 1; }
+#title #who0 .f b { position: absolute; left: 0px; right: 0px; bottom: 0px; padding: 1.5em 2px 0.45em; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.733) 60%); font: 600 max(14px,calc(var(--u)*2.1))/1.1 Mukta,sans-serif; text-align: center; white-space: nowrap; text-shadow: rgb(0, 0, 0) 0px 1px 3px; }
+#who0 .f::after { content: ""; position: absolute; inset: 0px; border-radius: inherit; box-shadow: rgba(255, 255, 255, 0.5) 0px 0px 0px 1px inset; }
+#who0 .f[aria-pressed="true"]::after { box-shadow: inset 0 0 0 max(3px,calc(var(--u)*.45)) #c8331f; }
+#who0 .f[aria-pressed="true"]::before { content: ""; position: absolute; z-index: 1; right: max(6px,calc(var(--u)*.8)); top: max(6px,calc(var(--u)*.8)); width: max(20px,calc(var(--u)*3)); height: max(20px,calc(var(--u)*3)); border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8'/%3E%3C/svg%3E") center center / 100% auto no-repeat rgb(200, 51, 31); }
+#who0 .sure { position: absolute; z-index: 3; left: calc(100% + 12px); bottom: 0px; box-sizing: border-box; width: min(300px, -32px + 100vw); padding: 14px; border-radius: 4px; background: rgb(23, 24, 26); color: rgb(236, 235, 232); box-shadow: rgba(0, 0, 0, 0.667) 0px 6px 26px; font: 400 16px / 1.35 Mukta, sans-serif; text-align: left; }
+#who0 .sure div { display: flex; gap: 10px; margin-top: 11px; }
+#title #who0 .sure button { flex: 1 1 0%; margin: 0px; padding: 0px 6px; height: 42px; border: 0px; border-radius: 3px; background: rgba(255, 255, 255, 0.11); color: rgb(255, 255, 255); font: 600 15px / 1 Mukta, sans-serif; text-align: center; }
+#title #who0 .sure .y { background: rgb(200, 51, 31); }
+@media (max-height: 520px) and (max-width: 780px) and (min-aspect-ratio: 1 / 1) {
+  #title { --cw: max(70px,var(--fw,70px)); --ch: calc(var(--cw)*1.15); }
+  #title.city.who0 .bikes { transform: scale(0.82); }
+  #title .cy.k b { font-size: 13px; }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-aspect-ratio: 1 / 2) and (max-width: 599.9px) {
+  #title.city { --ct: calc(56px + var(--u)*5.6); --fh: calc(var(--u)*12.3); }
+  #title.city.who0 h1 { font-size: calc(var(--u)*5); }
+  #title.city.who0 #who0 .c { top: var(--ct); }
+  #title.city .bikes p { display: none; }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-aspect-ratio: 1 / 2) and (max-height: 634.9px) {
+  #title.city { --ct: calc(56px + var(--u)*7.6); --fh: calc(var(--u)*16.2); }
+  #title.city.who0 h1 { font-size: calc(var(--u)*7); }
+}

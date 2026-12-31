@@ -1,0 +1,321 @@
+{
+  "visual": [
+    {
+      "path": "/",
+      "width": 390,
+      "changedPercent": 45.18
+    },
+    {
+      "path": "/",
+      "width": 768,
+      "changedPercent": 35.23
+    },
+    {
+      "path": "/",
+      "width": 1440,
+      "changedPercent": 42.01
+    },
+    {
+      "path": "/places/",
+      "width": 390,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/",
+      "width": 1440,
+      "changedPercent": 3.21
+    },
+    {
+      "path": "/places/swayambhunath/",
+      "width": 390,
+      "changedPercent": 0.06
+    },
+    {
+      "path": "/places/swayambhunath/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/swayambhunath/",
+      "width": 1440,
+      "changedPercent": 4.75
+    },
+    {
+      "path": "/places/boudhanath/",
+      "width": 390,
+      "changedPercent": 0.07
+    },
+    {
+      "path": "/places/boudhanath/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/boudhanath/",
+      "width": 1440,
+      "changedPercent": 5.07
+    },
+    {
+      "path": "/places/pashupatinath/",
+      "width": 390,
+      "changedPercent": 0.03
+    },
+    {
+      "path": "/places/pashupatinath/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/pashupatinath/",
+      "width": 1440,
+      "changedPercent": 5.07
+    },
+    {
+      "path": "/places/basantapur-durbar-square/",
+      "width": 390,
+      "changedPercent": 0.1
+    },
+    {
+      "path": "/places/basantapur-durbar-square/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/basantapur-durbar-square/",
+      "width": 1440,
+      "changedPercent": 16.98
+    },
+    {
+      "path": "/places/patan-durbar-square/",
+      "width": 390,
+      "changedPercent": 0.04
+    },
+    {
+      "path": "/places/patan-durbar-square/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/patan-durbar-square/",
+      "width": 1440,
+      "changedPercent": 4.18
+    },
+    {
+      "path": "/places/thamel/",
+      "width": 390,
+      "changedPercent": 0.1
+    },
+    {
+      "path": "/places/thamel/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/thamel/",
+      "width": 1440,
+      "changedPercent": 4.71
+    },
+    {
+      "path": "/places/asan/",
+      "width": 390,
+      "changedPercent": 0.4
+    },
+    {
+      "path": "/places/asan/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/asan/",
+      "width": 1440,
+      "changedPercent": 4.39
+    },
+    {
+      "path": "/places/dharahara/",
+      "width": 390,
+      "changedPercent": 0.03
+    },
+    {
+      "path": "/places/dharahara/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/dharahara/",
+      "width": 1440,
+      "changedPercent": 4.35
+    },
+    {
+      "path": "/places/garden-of-dreams/",
+      "width": 390,
+      "changedPercent": 0.21
+    },
+    {
+      "path": "/places/garden-of-dreams/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/garden-of-dreams/",
+      "width": 1440,
+      "changedPercent": 4.89
+    },
+    {
+      "path": "/places/ratna-park/",
+      "width": 390,
+      "changedPercent": 0.95
+    },
+    {
+      "path": "/places/ratna-park/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/ratna-park/",
+      "width": 1440,
+      "changedPercent": 21.81
+    },
+    {
+      "path": "/places/rani-pokhari/",
+      "width": 390,
+      "changedPercent": 0.01
+    },
+    {
+      "path": "/places/rani-pokhari/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/rani-pokhari/",
+      "width": 1440,
+      "changedPercent": 4.34
+    },
+    {
+      "path": "/places/kirtipur/",
+      "width": 390,
+      "changedPercent": 0.22
+    },
+    {
+      "path": "/places/kirtipur/",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/places/kirtipur/",
+      "width": 1440,
+      "changedPercent": 4.23
+    },
+    {
+      "path": "/terms.html",
+      "width": 390,
+      "changedPercent": 0
+    },
+    {
+      "path": "/terms.html",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/terms.html",
+      "width": 1440,
+      "changedPercent": 0
+    },
+    {
+      "path": "/contact/",
+      "width": 390,
+      "changedPercent": 19.63
+    },
+    {
+      "path": "/contact/",
+      "width": 768,
+      "changedPercent": 13.8
+    },
+    {
+      "path": "/contact/",
+      "width": 1440,
+      "changedPercent": 7.57
+    },
+    {
+      "path": "/pokhara/",
+      "width": 390,
+      "changedPercent": 72.81
+    },
+    {
+      "path": "/pokhara/",
+      "width": 768,
+      "changedPercent": 67.29
+    },
+    {
+      "path": "/pokhara/",
+      "width": 1440,
+      "changedPercent": 76.52
+    },
+    {
+      "path": "/my-street/",
+      "width": 390,
+      "changedPercent": 36.81
+    },
+    {
+      "path": "/my-street/",
+      "width": 768,
+      "changedPercent": 24.69
+    },
+    {
+      "path": "/my-street/",
+      "width": 1440,
+      "changedPercent": 14.12
+    },
+    {
+      "path": "/support.html",
+      "width": 390,
+      "changedPercent": 0
+    },
+    {
+      "path": "/support.html",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/support.html",
+      "width": 1440,
+      "changedPercent": 0
+    },
+    {
+      "path": "/privacy.html",
+      "width": 390,
+      "changedPercent": 0
+    },
+    {
+      "path": "/privacy.html",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/privacy.html",
+      "width": 1440,
+      "changedPercent": 0
+    },
+    {
+      "path": "/sources.html",
+      "width": 390,
+      "changedPercent": 0
+    },
+    {
+      "path": "/sources.html",
+      "width": 768,
+      "changedPercent": 0
+    },
+    {
+      "path": "/sources.html",
+      "width": 1440,
+      "changedPercent": 0
+    }
+  ],
+  "errors": [],
+  "broken": []
+}

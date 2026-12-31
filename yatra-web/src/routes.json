@@ -1,0 +1,107 @@
+{
+  "/": {
+    "slug": "home",
+    "title": "Yatra: Kathmandu | Official Site, Nepali Motorcycle Game",
+    "description": "Ride a Bullet motorbike through the real streets of Kathmandu: Boudha, Swayambhu, Pashupatinath, Thamel, Asan. A Nepali bike game, free in your browser."
+  },
+  "/places/": {
+    "slug": "places",
+    "title": "Places to ride to in Kathmandu | Yatra: Kathmandu",
+    "description": "All the famous places of Kathmandu, Patan and Bhaktapur in the free browser game Yatra: Kathmandu, from Boudha to Swayambhu, each with a link that starts a ride there."
+  },
+  "/places/swayambhunath/": {
+    "slug": "places--swayambhunath",
+    "title": "Swayambhunath, the Monkey Temple | Yatra: Kathmandu",
+    "description": "The white stupa with the painted eyes on a hill above Kathmandu: its legend, its long stairway and its monkeys. Start a free ride there in your browser."
+  },
+  "/places/boudhanath/": {
+    "slug": "places--boudhanath",
+    "title": "Boudhanath, the great stupa of Kathmandu | Yatra: Kathmandu",
+    "description": "One of the largest stupas in the world, on the old road to Tibet. Read about its legends, its walkers and its new spire, then ride there in a free game."
+  },
+  "/places/pashupatinath/": {
+    "slug": "places--pashupatinath",
+    "title": "Pashupatinath, the temple of Shiva by the river | Yatra: Kathmandu",
+    "description": "Nepal’s great temple of Shiva on the Bagmati river: what pilgrims come for, what visitors may see, and a free ride to the quiet bank across the water."
+  },
+  "/places/basantapur-durbar-square/": {
+    "slug": "places--basantapur-durbar-square",
+    "title": "Kathmandu Durbar Square, called Basantapur | Yatra: Kathmandu",
+    "description": "The square of the old kings of Kathmandu: Hanuman at the gate, the living goddess, the earthquake of 2015 and what was rebuilt. Ride there for free."
+  },
+  "/places/patan-durbar-square/": {
+    "slug": "places--patan-durbar-square",
+    "title": "Patan Durbar Square and its stone temple | Yatra: Kathmandu",
+    "description": "A royal palace on one side, a row of temples on the other: the story of Patan’s old square and the Krishna temple carved in stone. Ride there for free."
+  },
+  "/places/thamel/": {
+    "slug": "places--thamel",
+    "title": "Thamel, the travellers’ quarter of Kathmandu | Yatra: Kathmandu",
+    "description": "Trekking shops, prayer flags, music and momo: how a quiet corner of Kathmandu became the quarter of the travellers. See it at dusk in a free ride."
+  },
+  "/places/asan/": {
+    "slug": "places--asan",
+    "title": "Asan, the old market of Kathmandu | Yatra: Kathmandu",
+    "description": "Six streets, a goddess of grain and a fish that fell from the sky: the stories of Kathmandu’s old market square, and a free ride into the middle of it."
+  },
+  "/places/dharahara/": {
+    "slug": "places--dharahara",
+    "title": "Dharahara, the white tower of Kathmandu | Yatra: Kathmandu",
+    "description": "Kathmandu’s white tower fell in the earthquakes of 1934 and 2015, and stands again. Read its story and ride to it under a sky full of kites, for free."
+  },
+  "/places/garden-of-dreams/": {
+    "slug": "places--garden-of-dreams",
+    "title": "Garden of Dreams, the quiet garden by Thamel | Yatra: Kathmandu",
+    "description": "A field marshal’s garden with six pavilions for six seasons, lost for decades and then brought back. Walk round its lily pond in a free browser game."
+  },
+  "/places/ratna-park/": {
+    "slug": "places--ratna-park",
+    "title": "Ratna Park, the green middle of Kathmandu | Yatra: Kathmandu",
+    "description": "A small park with a queen’s name, some of the city’s busiest bus stops and a great deal of history around it. Read about Ratna Park and start a free ride there."
+  },
+  "/places/rani-pokhari/": {
+    "slug": "places--rani-pokhari",
+    "title": "Rani Pokhari, the Queen’s Pond | Yatra: Kathmandu",
+    "description": "A king had this pond made in 1670 to comfort his queen. Read how it was built, damaged and saved, and start a free ride on its bank in Kathmandu."
+  },
+  "/places/kirtipur/": {
+    "slug": "places--kirtipur",
+    "title": "Kirtipur, the hill town above the valley | Yatra: Kathmandu",
+    "description": "A Newar town on a ridge near Kathmandu, known for its brave defence and its tiger god. Read its story and ride up through its lanes in a free game."
+  },
+  "/terms.html": {
+    "slug": "terms.html",
+    "title": "Copyright and rules: Yatra: Kathmandu",
+    "description": "Yatra: Kathmandu is free to play. Copying it, selling it or using it for business is not allowed."
+  },
+  "/contact/": {
+    "slug": "contact",
+    "title": "Contact | Yatra: Kathmandu",
+    "description": "Write to the makers of the game Yatra: Kathmandu: questions, faults, ideas for places, or working together. hello@yatrakathmandu.com"
+  },
+  "/pokhara/": {
+    "slug": "pokhara",
+    "title": "Yatra: Pokhara | Ride along Phewa Lake, first version",
+    "description": "Ride a motorbike along Phewa Lake in Pokhara, with the snow mountains of the Annapurna behind it. First version of the second city of Yatra. Free in your browser."
+  },
+  "/my-street/": {
+    "slug": "my-street",
+    "title": "Add your street: Yatra: Kathmandu",
+    "description": "Send photos of your street in Kathmandu, Pokhara or Mustang. We build the streets most people ask for into the game Yatra: Kathmandu."
+  },
+  "/support.html": {
+    "slug": "support.html",
+    "title": "Help: Yatra: Kathmandu",
+    "description": "Help and contact for the game Yatra: Kathmandu."
+  },
+  "/privacy.html": {
+    "slug": "privacy.html",
+    "title": "Privacy: Yatra: Kathmandu",
+    "description": "What the Yatra: Kathmandu apps and website do with your data, and what they leave alone."
+  },
+  "/sources.html": {
+    "slug": "sources.html",
+    "title": "Credits | Yatra: Kathmandu",
+    "description": "Credits | Yatra: Kathmandu"
+  }
+}

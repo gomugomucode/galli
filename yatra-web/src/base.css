@@ -1,0 +1,111 @@
+@layer theme,utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+:focus-visible {
+  outline: 3px solid #aa6222;
+  outline-offset: 3px;
+}
+.support-dialog {
+  max-width: min(90vw, 28rem);
+  padding: 2rem;
+  background: #fbf5e6;
+  color: #291f17;
+  border: 1px solid #dcb66b;
+}
+.support-dialog::backdrop {
+  background: #0009;
+}
+.support-dialog button {
+  float: right;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+#root #ui #title {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+@media (max-width: 480px) {
+  #root #title .own {
+    overflow-wrap: anywhere;
+  }
+  #root #title .keys {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+#root #title .spr {
+  background-image: none;
+}
+#root #title .shake {
+  display: none;
+}
+@media (max-width: 640px) {
+  #root #title #supw {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    gap: 3px;
+  }
+  #root #title #sup5 {
+    margin-left: 0 !important;
+  }
+  #root #title #con0 {
+    right: 44px !important;
+    left: auto !important;
+    top: 6px;
+  }
+  #root #title #exit0 {
+    right: 5px;
+    top: 6px;
+  }
+  #root #title #about0 {
+    left: auto;
+    right: 98px;
+    top: 6px;
+  }
+  #root #title :is(#sup0, #sup5, #con0, #exit0),
+  #root #about0 summary {
+    font:
+      600 12px/1.3 Mukta,
+      sans-serif;
+    padding: 8px 4px;
+  }
+}
+#root #title #who0 .f {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px;
+  color: #f8f0e2;
+  background: #241b17;
+  border: 1px solid #a89581;
+  border-radius: 4px;
+  pointer-events: auto;
+}
+#root #title #who0 .f[aria-pressed="true"] {
+  border: 2px solid #ce4a30;
+}
+#root #title #who0 .f b {
+  position: static;
+  display: block;
+  color: inherit;
+}
+#root #title h1,
+#root #title .deck,
+#root #title .np,
+#root #title .sub {
+  animation-duration: 0.25s;
+  animation-delay: 0s;
+}

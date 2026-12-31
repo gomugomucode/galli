@@ -1,0 +1,9 @@
+body { margin: 0px auto; max-width: 720px; padding: 20px 18px 60px; background: rgb(18, 20, 22); color: rgb(242, 242, 239); font: 16px / 1.55 Mukta, "Segoe UI", system-ui, "Nirmala UI", sans-serif; }
+h1 { font-size: 30px; font-weight: 600; margin: 14px 0px; }
+a { color: rgb(242, 242, 239); }
+.cr p { margin: 0px 0px 9px; }
+.cr details { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.cr details:last-of-type { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.cr summary { padding: 11px 2px; cursor: pointer; font-size: 17px; }
+.cr small { opacity: 0.75; white-space: nowrap; }
+.cr li { margin: 0px 0px 7px; overflow-wrap: anywhere; }

@@ -1,0 +1,12 @@
+@font-face { font-family: Marcellus; src: url("/fonts/marcellus.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-400.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-400-latin.woff2") format("woff2"); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+html { background: rgb(20, 16, 13); color: rgb(245, 240, 230); }
+body { margin: 0px auto; max-width: 42em; padding: 40px 22px 64px; font: 400 18px / 1.6 Mukta, system-ui, sans-serif; }
+h1 { font: 400 44px / 1.1 Marcellus, Georgia, serif; letter-spacing: 0.04em; margin: 0px 0px 6px; }
+h2 { font: 400 26px / 1.2 Marcellus, Georgia, serif; margin: 40px 0px 8px; color: rgb(220, 182, 107); }
+p, li { margin: 0px 0px 12px; }
+ul { padding-left: 1.2em; }
+.lead { font-size: 21px; }
+.small { color: rgb(201, 191, 174); font-size: 16px; }
+a { color: rgb(240, 160, 32); }

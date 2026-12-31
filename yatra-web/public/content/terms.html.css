@@ -1,0 +1,15 @@
+@font-face { font-family: Marcellus; src: url("/fonts/marcellus.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Mukta; src: url("/fonts/mukta-600-latin.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+html { background: rgb(22, 22, 23); color: rgb(236, 236, 236); }
+body { margin: 0px auto; max-width: 42em; padding: 40px 22px 64px; font: 400 18px / 1.6 Mukta, system-ui, sans-serif; }
+h1 { font: 400 40px / 1.15 Marcellus, Georgia, serif; margin: 0px 0px 6px; }
+h2 { font: 400 26px / 1.2 Marcellus, Georgia, serif; margin: 38px 0px 8px; color: rgb(255, 255, 255); }
+p, li { margin: 0px 0px 12px; }
+ul { padding-left: 1.2em; }
+b { font-weight: 600; color: rgb(255, 255, 255); }
+.lead { font-size: 22px; line-height: 1.45; color: rgb(255, 255, 255); border-left: 3px solid rgb(208, 52, 44); padding-left: 16px; margin: 22px 0px; }
+.small { color: rgb(169, 169, 171); font-size: 16px; }
+a { color: rgb(255, 255, 255); }
