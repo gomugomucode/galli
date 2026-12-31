@@ -54,10 +54,28 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #mapTools button{padding:9px 11px}
 #nav{gap:4px}#nav small{font-size:10px}
 #gl{touch-action:none}
+#storyBtn{font-size:12px;color:#deff60;padding:6px 9px}
+#storyBook{max-height:92dvh;overflow:auto;width:min(460px,94vw)}
+#bookClose{float:right;padding:5px 11px;font-size:21px}
+#subject{margin:18px 0;color:#f0e5c8}
+#storyBook p{line-height:1.55;font-weight:500}
+#storyNP{font-size:18px}#storyEN,#unlockHint{color:#bfd3d7}
+.storyRow{display:flex;gap:8px;margin-top:12px}
+.storyRow button{flex:1;padding:10px 5px}
+.storyRow button:disabled{opacity:.48}
+#question{border-top:1px solid #ffffff38;padding-top:12px}
+#result{color:#deff60;margin:10px 0}#unlockHint{font-size:13px}
+@media(max-height:530px){#job{max-height:calc(100dvh - 190px);overflow:auto;display:block}#job button{margin:3px}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
-<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button></section>
+<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button><button id="storyBtn">Butwal stories</button></section>
+<dialog id="storyBook" aria-labelledby="subject">
+<button id="bookClose" aria-label="Close stories">×</button><small id="chapter"></small>
+<h2 id="subject"></h2><p id="storyNP" lang="ne"></p><p id="storyEN"></p>
+<div id="question"></div><div class="storyRow"><button id="answer0"></button><button id="answer1"></button></div>
+<div id="result" role="status"></div><div id="unlockHint"></div>
+<div class="storyRow"><button id="prevStory">← Previous</button><button id="nextStory">Next →</button></div></dialog>
 <button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
 <dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
@@ -71,7 +89,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
 <button id="enterRide">Enter game →</button>
-<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map</footer>
+<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories</footer>
 </dialog>
 <dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
@@ -79,7 +97,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
-<div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
+<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
@@ -205,6 +223,8 @@ let roam=null
 const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8],[4.7,17,12,12],[4.3,26,12,6]]
 const saveKey='galli-v5-'+route
 const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+let graphics=clampChoice(readStore('galli-graphics'),2)
+function useLite(){return graphics===1||graphics===0&&((globalThis.navigator?.hardwareConcurrency??8)<=4||(globalThis.navigator?.deviceMemory??8)<=4||innerWidth<700)}
 const options=['vehicle','timePick','weatherPick','lightPick']
 let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===0?4:i===1?3:2))
 function clampChoice(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
@@ -258,6 +278,7 @@ function restore(){
 let priorPause=false
 $('garage').onclick=()=>{
  priorPause=paused;paused=true;keys={};updateMotor()
+ $('graphics').selectedIndex=graphics
  $('routePick').selectedIndex=route
  options.forEach((id,i)=>$(id).selectedIndex=config[i])
  $('saveInfo').textContent=(persist()?'Delivery progress saved on this device.':'Device storage unavailable.')+' Lighting and weather use 3D. Changing routes ends Free Ride.'
@@ -265,6 +286,8 @@ $('garage').onclick=()=>{
 }
 $('panel').onclose=()=>{paused=priorPause;resetTiming();keys={}}
 $('apply').onclick=()=>{
+ graphics=$('graphics').selectedIndex
+ try{localStorage.setItem('galli-graphics',graphics)}catch{}
  config=options.map(id=>$(id).selectedIndex)
  const pick=$('routePick').selectedIndex
  persist();$('panel').close()
@@ -304,7 +327,7 @@ function hud(){
 $('action').onclick=()=>{
  if(paused){paused=false;resetTiming()}
  else if(index===3){fuel=100;lastStop=-1;stopType="";pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
- else if(pos>=jobs[index][2]){cash+=jobs[index++][3];riding=false;auto=false}
+ else if(pos>=jobs[index][2]){cash+=jobs[index++][3];const fresh=route===0&&index>unlocked;rememberStories();if(fresh)$('storyBtn').textContent='New story · '+tales[index][0];riding=false;auto=false}
  else riding=true
  persist();hud()
 }
@@ -323,6 +346,49 @@ $('dismiss').onclick=$('enterRide').onclick=leaveMenu
 $('pause').onclick=()=>{if(paused){paused=false;resetTiming();hud()}else openMenu()}
 $('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
 const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
+const tales=[
+ ['बटौली बजार','Batauli Bazaar','Old Butwal grew on the west bank of the Tinau. Batauli Bazaar drew traders from the hills.','पुरानो बुटवल तिनाउको पश्चिमी किनारमा बस्यो। पहाडका व्यापारीहरू बटौली बजार आउँथे।','Which river flows through Butwal?',['Tinau · तिनाउ','Koshi · कोशी'],0],
+ ['पहाड र तराई','From hills to plains','Imagine a trader arriving with ginger and ghee. Roads through Butwal connected Palpa with the Tarai and helped hill produce reach new markets.','अदुवा र घिउ लिएर आएका व्यापारीको कल्पना गर्नुहोस्। बुटवल हुँदै पाल्पा र तराई जोडिँदा पहाडी उत्पादनले नयाँ बजार पाए।','Which pair came from the hills?',['Sea salt & fish','Ginger & ghee'],1],
+ ['लाखे नाच','Lakhe dance','In Butwal you can see Lakhe, a Newar dance. Look for the vivid mask and the sweeping movements of the dancer’s hair.','बुटवलमा नेवार समुदायको लाखे नाच देख्न पाइन्छ। रङ्गीन मुखौटा र हल्लिने बाक्लो केश यसको विशेषता हो।','Which tradition uses a mask?',['Lakhe · लाखे','Dohori · दोहोरी'],0],
+ ['जितगढी उत्सव','Jitgadhi festival','Every year Butwal remembers the 1815 victory at Jitgadhi. Ujir Singh Thapa led the Nepali forces defending the fort.','बुटवलमा सन् १८१५ को जितगढी विजयको सम्झनामा हरेक वर्ष उत्सव मनाइन्छ। नेपाली फौजको नेतृत्व उजिरसिंह थापाले गरेका थिए।','Which fort does the festival honour?',['Nuwakot','Jitgadhi · जितगढी'],1]
+]
+let stamps=clampChoice(readStore('galli-stamps'),15),unlocked=clampChoice(readStore('galli-stories'),3)
+let page=0,bookPaused=false
+function rememberStories(){
+ if(route===0)unlocked=Math.max(unlocked,index)
+ try{localStorage.setItem('galli-stories',unlocked);localStorage.setItem('galli-stamps',stamps)}catch{}
+ $('storyBtn').textContent='बुटवल · Stories '+tales.filter((_,n)=>stamps&(1<<n)).length+'/4'
+}
+function pageStory(n){
+ page=n
+ const [np,title,body,ne,q,choices,right]=tales[n]
+ $('chapter').textContent='BUTWAL  /  0'+(n+1)+' OF 04'
+ $('subject').textContent=np+' · '+title
+ $('storyEN').textContent=body;$('storyNP').textContent=ne;$('question').textContent=q
+ const won=!!(stamps&(1<<n))
+ $('result').textContent=won?'✓ Stamp collected · सही जवाफ':''
+ choices.forEach((label,j)=>{
+  const btn=$('answer'+j);btn.textContent=label;btn.disabled=won
+  btn.onclick=()=>{
+   if(j!==right){$('result').textContent='Try again · फेरि प्रयास गर्नुहोस्';return}
+   stamps|=1<<n;rememberStories();pageStory(n)
+  }
+ })
+ $('prevStory').disabled=!n
+ $('nextStory').hidden=n===3
+ $('nextStory').disabled=n>=unlocked
+ $('unlockHint').textContent=n===unlocked&&n<3?'Unlock the next story with delivery '+(n+1)+' on Traffic Chowk → Milanchowk.':stamps===15?'All four stamps collected!':''
+}
+function toggleBook(){
+ if($('storyBook').open){$('storyBook').close();return}
+ bookPaused=paused;paused=true;keys={};endHorn();updateMotor()
+ rememberStories();pageStory(unlocked);$('storyBook').showModal()
+}
+$('storyBtn').onclick=$('bookClose').onclick=toggleBook
+$('prevStory').onclick=()=>pageStory(page-1)
+$('nextStory').onclick=()=>pageStory(page+1)
+$('storyBook').onclose=()=>{paused=bookPaused;keys={};resetTiming();hud()}
+rememberStories()
 const atlasDialog=$('atlasDialog'),sheet=$('routeSheet')
 let mapPaused=false,zoomMap=1,panX=0,panY=0,mapDrag=null
 function drawAtlas(){
@@ -405,6 +471,8 @@ sheet.onlostpointercapture=()=>mapDrag=null
 sheet.onwheel=e=>{e.preventDefault();zoomAtlas(e.deltaY<0?2:.5)}
 globalThis.addEventListener?.('resize',()=>{if(atlasDialog.open)drawAtlas()})
 onkeydown=e=>{
+ if($('storyBook').open){if(!e.repeat&&key(e)==='b')toggleBook();return}
+ if(key(e)==='b'&&!e.repeat&&!atlasDialog.open&&!$('panel').open&&!$('welcome').open){toggleBook();return}
  if(atlasDialog.open){if(!e.repeat&&key(e)==='m')toggleAtlas();return}
  if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
  if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
@@ -624,12 +692,16 @@ document.addEventListener?.('visibilitychange',()=>{
  resetTiming()
  if(document.hidden){onblur();persist()}
 })
+let lastPaint=-Infinity
 function frame(now){
  if(document.hidden){requestAnimationFrame(frame);return}
  const dt=Math.max(0,(now-last)/1000);last=now
  advance(dt)
- updateMotor();if(now-lastHud>80){hud();lastHud=now}scene();requestAnimationFrame(frame)
+ updateMotor();if(now-lastHud>80){hud();lastHud=now}
+ const gap=paused?250:!riding&&v===0?48:useLite()?32:0
+ if(now-lastPaint>=gap){lastPaint=now;scene()}
+ requestAnimationFrame(frame)
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=14"></script></html>
+</script><script src="world.js?v=15"></script></html>
