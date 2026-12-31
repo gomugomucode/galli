@@ -50,7 +50,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #closeAtlas{float:right;font-size:20px;padding:6px 13px}
 #routeTitle{font-size:clamp(14px,4vw,21px)}
 #routeInfo,#mapKey{font-size:12px;color:#b5cbd1;margin-top:5px}
-#mapTools{display:flex;gap:6px;justify-content:center}
+#mapTools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #mapTools button{padding:9px 11px}
 #nav{gap:4px}#nav small{font-size:10px}
 #gl{touch-action:none}
@@ -86,13 +86,14 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
 <dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
-<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="fitAtlas">Full route</button></div>
+<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <details id="marketCredit" hidden><summary>Street audio · <span id="soundState">Credits</span></summary>14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
-<dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="bye16">फेरि भेटौँला · Close</button></dialog>
+<dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="voice17" hidden>सुन्नुहोस् · Listen</button>
+<a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
 <button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
 <h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
@@ -349,7 +350,14 @@ function walkMode(tour){
 }
 $('walk16').onclick=()=>walkMode(false)
 $('tour16').onclick=()=>walkMode(true)
+const events17=[
+ ['दशैँ · Dashain','टीकासँग के लगाउने?','Choose the sprouts for the family blessing.',['Jamara','Sesame sweets'],0],
+ ['तिहार · Tihar','आँगनमा के बाल्ने?','Light the courtyard for the festival.',['Jamara','Diyo · oil lamp'],1],
+ ['माघे सङ्क्रान्ति · Maghe Sankranti','तिलबाट बनेको मिठाई कुन हो?','Pick the sesame sweet for the winter feast.',['Til ko laddu','Jeri'],0]
+]
+let stamp17=clampChoice(readStore('galli-market17'),3)
 function near16(){
+ if(festival&&roam.z< -3)return 3
  if(festival)return [3,19,47].findIndex(z=>Math.hypot(roam.u,roam.z-z)<5)
  const i=globalThis.nearLocal?.(roam)??-1
  return i<0?-1:i%2
@@ -360,7 +368,7 @@ function walkStep(dt){
  roam.angle-=dt*turn*1.75
  const pace=(Number(!!keys.w)-Number(!!keys.s))*2.65
  const a=roam.u-Math.sin(roam.angle)*pace*dt,b=roam.z+Math.cos(roam.angle)*pace*dt
- const ok=festival?Math.abs(a)<(b>23&&b<39?2.1:6)&&b>=-4&&b<51:globalThis.walkable(a,b)
+ const ok=festival?Math.abs(a)<(b< -3?1.55:b>23&&b<39?2.1:6)&&b>=-8.5&&b<51:globalThis.walkable(a,b)
  v=ok?Math.abs(pace):0
  if(ok){roam.u=a;roam.z=b;roam.distance+=v*dt}
 }
@@ -372,6 +380,11 @@ function walkHud(){
  $('meter').textContent=festival?'Heritage reconstruction':'Approach a pedestrian'
  $('action').hidden=$('service').hidden=true
  $('talk16').hidden=paused||n<0
+ $('talk16').textContent=n===3?'Shop · F':'Talk · F'
+ if(festival){
+  $('meter').textContent=n===3?'Market · '+stamp17+'/3 · W to exit':'Reconstruction · S to market'
+  if(n===3){$('name').textContent=stamp17===3?'Market complete':events17[stamp17][0];$('tip').textContent='F · Choose an item'}
+ }
  $('speed').textContent=Math.round(v*3.6)
  $('pause').textContent=paused?'Resume':'Menu'
 }
@@ -379,7 +392,7 @@ function talk16(){
  if(!walking||paused)return
  visitor=near16();if(visitor<0)return
  paused=true;keys={};v=0;syncMarket();updateMotor()
- const [title,np,en,choices,right]=hosts[visitor]
+ const [title,np,en,choices,right]=visitor===3?events17[stamp17%3]:hosts[visitor]
  $('localTitle').textContent=festival?title:'स्थानीय · Local resident'
  $('localNepali').textContent=np;$('localEnglish').textContent=en
  $('reply16').textContent=festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':''
@@ -391,11 +404,24 @@ function talk16(){
    $('reply16').textContent=festival&&progress16===3?'उत्सव पूरा भयो! · Festival complete':festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':'धन्यवाद! · Correct, thank you!'
   }
  })
+ if(visitor===3){
+  $('reply16').textContent=stamp17===3?'All three collected · Replay':'Market basket · '+stamp17+'/3'
+  choices.forEach((label,j)=>$('choice16'+j).onclick=()=>{
+   if(j!==right){$('reply16').textContent='फेरि प्रयास गर्नुहोस् · Try again';return}
+   stamp17=stamp17%3+1
+   try{localStorage.setItem('galli-market17',String(stamp17))}catch{}
+   $('reply16').textContent=label+' ✓ · '+stamp17+'/3 · '+(stamp17===3?'Market complete':'Close and shop again')
+   for(const k of [0,1])$('choice16'+k).onclick=null
+  })
+ }
+ const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ne(-|$)/i.test(v.lang))
+ $('voice17').hidden=!voice||!soundOn
+ $('voice17').onclick=()=>{const line=new SpeechSynthesisUtterance(np);line.voice=voice;line.lang=voice.lang;speechSynthesis.speak(line)}
  $('chat16').showModal()
 }
 $('talk16').onclick=talk16
 $('bye16').onclick=()=>$('chat16').close()
-$('chat16').onclose=()=>{paused=false;keys={};resetTiming();syncMarket();hud()}
+$('chat16').onclose=()=>{if(!$('voice17').hidden)window.speechSynthesis?.cancel();paused=false;keys={};resetTiming();syncMarket();hud()}
 
 function hud(){
  if(walking){walkHud();return}
@@ -504,6 +530,7 @@ function drawAtlas(){
   return (trace[0][1]-trace[j-1][1]+t*(trace[j-1][1]-trace[j][1]))*.11082
  }
  const geo=globalThis.routeGeometry,span=southAt(lengthM)
+ $('city17').hidden=!!route||!geo?.river
  const units=Math.min((H-62)/span,(W-90)/Math.max(1,Math.max(...offset)-Math.min(...offset),route?0:330))*zoomMap
  const X=u=>W/2+(midWest-u)*units+panX,Y=z=>H/2+(z-span/2)*units+panY
  const atMap=s=>[X(west(s)),Y(southAt(s))]
@@ -516,7 +543,11 @@ function drawAtlas(){
   for(const [,,ring] of geo.footprints){
    g.beginPath();for(const [u,z] of ring)g.lineTo(X(u),Y(z));g.fill()
   }
-  g.strokeStyle='#46616a'
+  if(!route&&geo.river){
+   g.strokeStyle='#267b91';g.lineWidth=Math.max(2,units*24)
+   for(const line of geo.river){g.beginPath();for(const [u,z] of line)g.lineTo(X(u),Y(z));g.stroke()}
+  }
+  g.strokeStyle='#71909a'
   if(!route)for(const [a,b,d,e,r] of geo.lanes){
    g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(d),Y(e));g.lineWidth=Math.max(1,r*units*2);g.stroke()
   }
@@ -537,6 +568,7 @@ function drawAtlas(){
   const left=x+width+17<W?x+14:x-width-14
   g.fillStyle='#091c23ed';g.fillRect(left,y-11,width,22);g.fillStyle=color;g.fillText(label,left+6,y)
  }
+ if(!route&&geo?.river)tag(X(538),Y(-347),'Tinau','#77e8ff')
  for(const [s,t] of controls){
   const [x,y]=atMap(s)
   if(t==='Petrol'||zoomMap>=3){dot(x-11,y,t==='Petrol'?'#ffba56':'#ffa4ac',5);if(zoomMap>=3)tag(x-11,y,t,'#ffce86')}
@@ -559,7 +591,7 @@ function toggleAtlas(){
 $('nav').onclick=$('closeAtlas').onclick=toggleAtlas
 atlasDialog.onclose=()=>{paused=mapPaused;keys={};mapDrag=null;resetTiming();hud()}
 function zoomAtlas(f){
- const old=zoomMap;zoomMap=clamp(old*f,1,32)
+ const old=zoomMap;zoomMap=f===0?1:clamp(old*f,.08,32)
  panX*=zoomMap/old;panY*=zoomMap/old
  if(zoomMap===1)panX=panY=0
  drawAtlas()
@@ -567,6 +599,12 @@ function zoomAtlas(f){
 $('plusAtlas').onclick=()=>zoomAtlas(2)
 $('minusAtlas').onclick=()=>zoomAtlas(.5)
 $('locateAtlas').onclick=()=>{zoomMap=Math.max(zoomMap,route?16:4);centerMap=true;drawAtlas()}
+$('city17').onclick=()=>{
+ const W=sheet.width/2,H=sheet.height/2
+ const scale=Math.min((W-26)/2200,(H-30)/2810)
+ zoomMap=scale/Math.min((H-62)/((trace[0][1]-trace[trace.length-1][1])*.11082),(W-90)/330)
+ panX=(610-midWest)*scale;panY=(lengthM/2-245)*scale;drawAtlas()
+}
 $('fitAtlas').onclick=()=>zoomAtlas(0)
 sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);mapDrag=[e.clientX-panX,e.clientY-panY]}
 sheet.onpointermove=e=>{if(mapDrag){panX=e.clientX-mapDrag[0];panY=e.clientY-mapDrag[1];drawAtlas()}}
@@ -819,4 +857,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=16"></script></html>
+</script><script src="world.js?v=17"></script></html>
