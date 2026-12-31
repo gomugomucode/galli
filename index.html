@@ -86,7 +86,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
 <dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
-<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="fitAtlas">Full route</button></div>
+<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
@@ -335,7 +335,7 @@ function walkMode(tour){
     market.onplaying=()=>$('marketCredit').dataset.playing='yes'
     market.onerror=()=>$('soundState').textContent='Recording unavailable'
    }
-  }else roam=globalThis.makeWalk()
+  }else roam=parked?{...parked,distance:0}:globalThis.makeWalk()
  }
  keys={};auto=riding=false;v=lean=0
  $('walk16').textContent=walking?'Return · E':'Walk · E'
@@ -531,6 +531,7 @@ function drawAtlas(){
  }
  const geo=globalThis.routeGeometry,span=southAt(lengthM)
  $('city17').hidden=!!route||!geo?.river
+ $('visit18').hidden=$('city17').hidden||walking
  const units=Math.min((H-62)/span,(W-90)/Math.max(1,Math.max(...offset)-Math.min(...offset),route?0:330))*zoomMap
  const X=u=>W/2+(midWest-u)*units+panX,Y=z=>H/2+(z-span/2)*units+panY
  const atMap=s=>[X(west(s)),Y(southAt(s))]
@@ -857,4 +858,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=17"></script></html>
+</script><script src="world.js?v=18"></script></html>
