@@ -140,6 +140,7 @@
   const q=[[a-dx,.065,-b+dz],[a+dx,.065,-b-dz],[d+dx,.065,-e-dz],[d-dx,.065,-e+dz]]
   for(const i of [0,1,2,0,2,3]){surf.push(...q[i]);paving.push(q[i][0]/8,q[i][2]/8)}
  }
+ globalThis.routeGeometry={lanes,footprints}
  const grid=new T.BufferGeometry()
  grid.setAttribute('uv',new T.Float32BufferAttribute(paving,2))
  const sideRoad=texture(256,256,p=>{
@@ -895,6 +896,17 @@
    bounce+=rate*h;pitch+=pitchRate*h
   }
  }
+ let gaze=null,lookX=0,lookY=0
+ canvas.onpointerdown=e=>{
+  if(!cockpit||paused)return
+  canvas.setPointerCapture(e.pointerId);gaze=[e.clientX,e.clientY]
+ }
+ canvas.onpointermove=e=>{
+  if(!gaze)return
+  lookX=clamp((e.clientX-gaze[0])*.006,-1.38,1.38)
+  lookY=clamp((e.clientY-gaze[1])*.004,-.42,.55)
+ }
+ canvas.onlostpointercapture=()=>gaze=null
  function draw(){
   adapt(performance.now()-lastDraw)
   if(w!==width||h!==height){
@@ -1006,6 +1018,9 @@
    cam.position.copy(origin).add(new V(0,[1.48,1.62,1.33][model]+bounce*.48,[.17,.14,.065][model]).applyAxisAngle(new V(0,1,0),angle))
    cam.rotation.set(-[.34,.32,.38][model]+pitch*.45,angle-lean*.1,-lean*.135,'YXZ')
   }
+  if(!cockpit||paused)gaze=null
+  if(!gaze){lookX*=Math.exp(-dt*10);lookY*=Math.exp(-dt*10)}
+  if(cockpit){cam.rotation.reorder('YXZ');cam.rotation.y-=lookX;cam.rotation.x-=lookY}
   sky.position.copy(cam.position)
   renderer.render(city,cam)
  }
