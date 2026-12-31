@@ -68,8 +68,8 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 @media(max-height:530px){#job{max-height:calc(100dvh - 190px);overflow:auto;display:block}#job button{margin:3px}}
 #job button:not(#action){font-size:12px;padding:6px 9px}
 #job{max-height:calc(100dvh - 235px);overflow:auto}
-#marketCredit{position:absolute;top:75px;right:2%;max-width:39%;font-size:11px;background:#102730de;padding:9px;border-radius:9px}
-#marketCredit a{position:static;color:#deff60}
+#marketCredit{position:absolute;bottom:3px;left:2%;max-width:65%;z-index:6;max-height:48vh;overflow:auto;font-size:11px;background:#102730de;padding:9px;border-radius:9px}
+#marketCredit:not([open]){padding:2px 6px;line-height:14px}#marketCredit a{position:static;color:#deff60}
 #talk16,#bye16{background:#deff60;color:#13292f}
 #localTitle{margin-top:12px}#localNepali{font-size:19px}#reply16{color:#deff60}
 @media(max-height:480px){#job{max-height:calc(100dvh - 160px)}}
@@ -91,7 +91,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
-<details id="marketCredit" hidden><summary>Street audio · <span id="soundState">Credits</span></summary>14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
+<details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p><span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
 <dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="voice17" hidden>सुन्नुहोस् · Listen</button>
 <a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
@@ -147,6 +147,8 @@ function enableAudio(){
   motor=audio.createOscillator();motor.type='triangle'
   gain=audio.createGain();gain.gain.value=0
   motor.connect(gain).connect(audio.destination);motor.start()
+  pass19=audio.createOscillator();level19=audio.createGain();pan19=audio.createStereoPanner()
+  pass19.type='triangle';level19.gain.value=0;pass19.connect(level19).connect(pan19).connect(audio.destination);pass19.start()
   street=audio.createGain();street.gain.value=0;street.connect(audio.destination)
   // A small group of synthetic voices, each with two moving vowel resonances.
   for(let i=0;i<6;i++){
@@ -173,9 +175,9 @@ function soundMode(on){
  updateMotor()
 }
 $('sound').onclick=()=>soundMode(!soundOn)
-let lastMix=-1
+let lastMix=-1,step19=-1,pass19,level19,pan19
 function updateMotor(){
- if(market&&!market.error&&market.paused===!!(festival&&!paused&&soundOn&&!document.hidden))syncMarket()
+ if(soundOn&&!market||market&&!market.error&&market.paused===!!(!paused&&soundOn&&!document.hidden))syncMarket()
  if(!audio)return
  const t=audio.currentTime
  const active=soundOn&&!paused&&!document.hidden
@@ -183,11 +185,29 @@ function updateMotor(){
  if(active&&t-lastMix<.05)return
  if(!active&&lastMix===-2)return
  lastMix=active?t:-2
+ if(market)market.volume=festival?.25:walking?.21:.115/(1+v*.06)
+ let closest=null,dist=45
+ if(active&&!roam)for(const c of cars){
+  const d=Math.hypot(c.s-pos,c.l-x)
+  if(d<dist){dist=d;closest=c}
+ }
+ level19.gain.setTargetAtTime(closest?.046/(1+dist*.29):0,t,.085)
+ if(closest){
+  pass19.frequency.setTargetAtTime(66+Math.min(40,Math.abs(closest.speed||8)*2)+(closest.s>pos?7:-6),t,.12)
+  pan19.pan.setTargetAtTime(Math.max(-1,Math.min(1,(x-closest.l)/4)),t,.1)
+ }
+ if(active&&walking&&v>0&&step19!==Math.floor(roam.distance/.84)){
+  step19=Math.floor(roam.distance/.84)
+  const foot=audio.createOscillator(),amp=audio.createGain()
+  foot.frequency.setValueAtTime(140+step19%2*13,t);foot.frequency.exponentialRampToValueAtTime(46,t+.07)
+  amp.gain.setValueAtTime(.032,t);amp.gain.exponentialRampToValueAtTime(.0001,t+.085)
+  foot.connect(amp).connect(audio.destination);foot.start();foot.stop(t+.09)
+ }
  motor.frequency.setTargetAtTime(39+v*4,t,.06)
  gain.gain.setTargetAtTime(active&&!walking&&riding&&(roam||index<3) ? .055 : 0,t,.02)
  const d=roam?Math.abs(roam.distance%160-80):Math.min(pos,...jobs.map(j=>Math.abs(pos-j[2])))
- street.gain.setTargetAtTime(active&&(!festival||!market||market.paused)?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
- if(!active||t<nextTalk)return
+ street.gain.setTargetAtTime(active&&(!market||market.paused)?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
+ if(!active||market&&!market.paused||t<nextTalk)return
  nextTalk=t+1.55
  const vowels=[[730,1160],[310,2230],[530,1840],[360,870],[580,990]]
  voices.forEach(({src,amp,bands},i)=>{
@@ -317,8 +337,18 @@ globalThis.cityWalking={festival:()=>festival,active:()=>walking}
 function save16(){try{localStorage.setItem('galli-jatra',progress16)}catch{}}
 let marketRequested=false
 function syncMarket(){
+ if(soundOn&&!paused&&!document.hidden){
+   if(!market&&typeof Audio!=='undefined'){
+    market=new Audio('https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
+    market.loop=true;market.volume=.25
+    market.onplaying=()=>$('marketCredit').dataset.playing='yes'
+    market.onpause=()=>$('marketCredit').dataset.playing='no'
+    market.onerror=()=>$('soundState').textContent='Recording unavailable'
+   }
+
+ }
  if(!market||market.error)return
- if(!festival||paused||!soundOn||document.hidden){marketRequested=false;market.pause()}
+ if(paused||!soundOn||document.hidden){marketRequested=false;market.pause()}
  else if(market.paused&&!marketRequested){marketRequested=true;market.play().catch(()=>{})}
 }
 function walkMode(tour){
@@ -329,12 +359,6 @@ function walkMode(tour){
   parked=roam;walking=true;festival=tour
   if(tour){
    roam={u:0,z:0,angle:0,distance:0}
-   if(!market&&typeof Audio!=='undefined'){
-    market=new Audio('https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
-    market.loop=true;market.volume=.25
-    market.onplaying=()=>$('marketCredit').dataset.playing='yes'
-    market.onerror=()=>$('soundState').textContent='Recording unavailable'
-   }
   }else roam=parked?{...parked,distance:0}:globalThis.makeWalk()
  }
  keys={};auto=riding=false;v=lean=0
@@ -344,7 +368,7 @@ function walkMode(tour){
  $('gas').textContent=walking?'W Walk':'W Ride'
  $('reverse16').textContent=walking?'S Back':'S Brake'
  $('nav').style.display=festival?'none':''
- $('marketCredit').hidden=!festival
+
  $('talk16').hidden=true
  syncMarket();hud()
 }
@@ -858,4 +882,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=18"></script></html>
+</script><script src="world.js?v=19"></script></html>
