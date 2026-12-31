@@ -26,6 +26,7 @@ aside{position:absolute;right:3%;bottom:100px;display:flex;gap:5px}
 aside button{padding:9px;font-size:12px}
 @media(max-width:650px){aside{bottom:75px}}
 @media(max-height:460px){aside{left:3%;right:auto;bottom:70px}}
+#panel{max-height:92dvh;overflow:auto}#panel details{font-size:13px}#panel details button{margin:6px 0}#run20{position:absolute;bottom:126px;left:3%;background:#102730eb;padding:6px;font-size:12px;color:white;pointer-events:none}
 dialog{background:#122730;color:white;border:1px solid #486066;border-radius:20px;width:min(92vw,410px);padding:22px}dialog::backdrop{background:#08141cc2}
 dialog label{display:flex;align-items:center;justify-content:space-between;margin:13px 0;font-size:13px}
 select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid #63747a;border-radius:8px}
@@ -91,7 +92,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
-<details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p><span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
+<details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p><span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>Pedestrians · <a href="https://tevy.dev/models/casual-walker" target="_blank" rel="noopener">Casual Walker</a> and <a href="https://tevy.dev/models/hiker" target="_blank" rel="noopener">Hiker</a> by tevy · CC0. Market galli outlines © OpenStreetMap contributors, ODbL. Estimated heights. Default audio · 14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
 <dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="voice17" hidden>सुन्नुहोस् · Listen</button>
 <a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
@@ -101,13 +102,18 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <button id="enterRide">Enter game →</button>
 <footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories</footer>
 </dialog>
-<dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
+<output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
 <label>Vehicle<select id="vehicle"><option>Street cruiser</option><option>Trail bike</option><option>Sport bike</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
-<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
+<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><details><summary>Street recording & performance</summary>
+<p id="people20"></p><label>Local ambience<input style="max-width:60%" type="file" id="local20" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/webm"></label>
+<small id="source20">Kathmandu · default. Your file stays on this device for this session.</small>
+<button id="restore20">Restore default</button>
+<p id="result20">Ride or walk for 15 seconds to measure rendered frames.</p>
+<button id="test20">Start 15 s test</button></details><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
@@ -336,10 +342,26 @@ let progress16=clampChoice(readStore('galli-jatra'),3)
 globalThis.cityWalking={festival:()=>festival,active:()=>walking}
 function save16(){try{localStorage.setItem('galli-jatra',progress16)}catch{}}
 let marketRequested=false
+let local20=''
+function recording20(file){
+ if(market){market.onplaying=market.onpause=market.onerror=null;market.pause();market.removeAttribute('src');market.load();market=null}
+ if(local20)URL.revokeObjectURL(local20)
+ local20=file?URL.createObjectURL(file):''
+ marketRequested=false
+ $('source20').textContent=file?'Local only · '+file.name:'Kathmandu · default'
+ $('soundState').textContent=file?'Local file':'Credits'
+ syncMarket()
+}
+$('local20').onchange=e=>{
+ const file=e.target.files[0]
+ if(file&&file.type.startsWith('audio/'))recording20(file)
+ else if(file)$('source20').textContent='Choose an audio file'
+}
+$('restore20').onclick=()=>{$('local20').value='';recording20(null)}
 function syncMarket(){
  if(soundOn&&!paused&&!document.hidden){
    if(!market&&typeof Audio!=='undefined'){
-    market=new Audio('https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
+    market=new Audio(local20||'https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
     market.loop=true;market.volume=.25
     market.onplaying=()=>$('marketCredit').dataset.playing='yes'
     market.onpause=()=>$('marketCredit').dataset.playing='no'
@@ -871,15 +893,42 @@ document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){onblur();persist()}
 })
 let lastPaint=-Infinity
+let sample20=null
+globalThis.addEventListener?.('visibilitychange',()=>{if(sample20)sample20.last=0})
+$('test20').onclick=()=>{
+ sample20={elapsed:0,frames:0,slow:0,last:0,mode:''}
+ $('run20').hidden=false;$('run20').textContent='Move to start · 15 s'
+ $('panel').close()
+}
+function measure20(now){
+ const m=sample20
+ if(!m)return
+ if(paused||document.hidden||v<.1){m.last=0;return}
+ const mode=(globalThis.drawWorld?'3D':'2D')+(useLite()?' Lite':' Standard')
+ if(mode!==m.mode){m.mode=mode;m.elapsed=m.frames=m.slow=m.last=0}
+ if(m.last){
+  const gap=now-m.last
+  m.elapsed+=gap;m.frames++;if(gap>50)m.slow++
+ }
+ m.last=now
+ const left=Math.ceil((15000-m.elapsed)/1000)
+ if(left>0){
+  if(m.left!==left)$('run20').textContent=mode+' · '+left+' s moving'
+  m.left=left;return
+ }
+ const report=mode+' · '+(1000*m.frames/m.elapsed).toFixed(1)+' FPS · '+Math.round(100*m.slow/m.frames)+'% frames over 50 ms'
+ $('result20').textContent=$('run20').textContent=report;sample20=null
+ setTimeout(()=>{if(!sample20)$('run20').hidden=true},7000)
+}
 function frame(now){
- if(document.hidden){requestAnimationFrame(frame);return}
+ if(document.hidden){if(sample20)sample20.last=0;requestAnimationFrame(frame);return}
  const dt=Math.max(0,(now-last)/1000);last=now
  advance(dt)
  updateMotor();if(now-lastHud>80){hud();lastHud=now}
  const gap=paused?250:!riding&&v===0?48:useLite()?32:0
- if(now-lastPaint>=gap){lastPaint=now;scene()}
+ if(now-lastPaint>=gap){lastPaint=now;scene();if(sample20)measure20(now)}
  requestAnimationFrame(frame)
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=19"></script></html>
+</script><script src="world.js?v=20"></script></html>
