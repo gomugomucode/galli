@@ -236,7 +236,15 @@
  const names=['बुटवल चिया घर','लुम्बिनी फार्मेसी','सिद्धार्थ मोबाइल','ताजा फलफूल','न्यू गल्ली मोटर्स','शुभ किराना पसल','मिठो मःमः','सुनचाँदी पसल','रुपन्देही हार्डवेयर','फूल पसल','बुटवल पुस्तक भण्डार','मिलन खाजा घर']
  const english=['TEA & COFFEE','PHARMACY','MOBILE REPAIR','FRUIT MARKET','BIKE SERVICE','GENERAL STORE','MOMO HOUSE','JEWELLERS','HARDWARE','FLORIST','BOOKS & STATIONERY','LOCAL KITCHEN']
  const colors=['#972b23','#17634c','#144c89','#b56016','#222c39','#006463','#ae3426','#802642','#235381','#aa4060','#285468','#924029']
- const fronts=[]
+ const fronts=[],photos=[]
+ const facade19=new T.MeshLambertMaterial({visible:false})
+ if(pilot){
+  for(let k=0;k<6;k++){
+   const g=new T.PlaneGeometry(),uv=g.attributes.uv
+   for(let j=0;j<4;j++)uv.setXY(j,(k%2+.015+.97*uv.getX(j))/2,(2-Math.floor(k/2)+.02+.96*uv.getY(j))/3)
+   photos.push(g)
+  }
+ }
  if(pilot){
   const atlas=texture(2048,768,p=>{
    names.forEach((name,i)=>{
@@ -273,6 +281,33 @@
    fronts.push(geo)
   }
   fronts.mat=mat
+  fetch('textures19.json').then(r=>r.json()).then(({image})=>{
+   const src=new Image()
+   src.onload=()=>{
+    const p=atlas.image.getContext('2d')
+    for(let i=0;i<12;i++){
+     const x=i%4*512,y=Math.floor(i/4)*256
+     p.save()
+     p.globalAlpha=.85
+     p.drawImage(src,0,128,256,128,x,y,512,78)
+     p.fillStyle=colors[i];p.fillRect(x,y,512,78)
+     p.restore()
+     p.fillStyle='#fff6dd';p.textAlign='center';p.font='bold 43px sans-serif';p.fillText(names[i],x+256,y+46,480)
+     p.font='bold 16px Arial';p.fillText(english[i]+'   •   BUTWAL',x+256,y+67)
+     for(let j=0;j<3;j++){
+      const produce=[3,5,6,11].includes(i)&&j!==1
+      p.globalAlpha=produce?.96:.68
+      p.drawImage(src,produce?j*128:256,produce?256:i%2*128,256,128,x+7+j*168,y+(produce?153:81),159,produce?99:170)
+     }
+     p.globalAlpha=1
+    }
+    atlas.needsUpdate=true
+    const map=new T.Texture(src);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+    facade19.map=map;facade19.visible=true;facade19.needsUpdate=true
+    $('photo19').textContent='Butwal photos · loaded'
+   }
+   src.src='data:image/jpeg;base64,'+image
+  }).catch(()=>{})
  }
  function frontage(face,id,width,floors){
   const count=Math.max(1,Math.round(width/6)),w=width/count
@@ -295,6 +330,7 @@
   }
   for(let j=1;j<Math.min(5,floors);j++){
    const y=j*3.2
+   for(let n=0;n<count;n++)mesh(face,photos[id%3===0?0:1],facade19,(n-(count-1)/2)*w,y+1.6,.065).scale.set(w-.15,3,1)
    part(face,cement,0,y,.46,width,.2,1.05)
    for(const h of [.43,.95])part(face,iron,0,y+h,.94,width,.055,.055)
    for(let n=0;n<=count*4;n++)part(face,iron,width*(n/(count*4)-.5),y+.48,.94,.045,.95,.045)
@@ -506,20 +542,40 @@
   })
   mesh(board,new T.PlaneGeometry(3.15,1.18),new T.MeshBasicMaterial({map:sign}),0,2.7,.05)
  }
+ const oval19=new T.SphereGeometry(1,9,7),limb19=new T.CylinderGeometry(.77,1,1,8)
  const walkers=Array.from({length:24},(_,i)=>{
-  const body=group(city),legs=[],arms=[]
-  part(body,[0x275166,0xbc412b,0xc08a40,0x467b59][i%4],0,1.1,0,.43,.65,.25)
-  part(body,0xae7452,0,1.59,0,.15,.18,.15,sphere)
-  part(body,black,0,1.7,0,.16,.1,.16,sphere)
+  const body=group(city),legs=[],arms=[],knees=[]
+  const skin=[0xad714e,0x885338,0xc48b62,0x945d42][i%4],cloth=[0x245364,0x94342c,0xc38c43,0x345b50,0x58374c][i%5],pants=i%3?0x263444:0x51453d
+  const ball=(g,c,x,y,z,a,b,d)=>part(g,c,x,y,z,a,b,d,oval19)
+  body.scale.setScalar(.91+i%6*.024)
+  ball(body,cloth,0,1.12,0,.216,.344,.143)
+  ball(body,cloth,0,1.31,0,.248,.12,.135)
+  ball(body,pants,0,.847,0,.193,.122,.135)
+  if(i%3===1)part(body,cloth,0,.875,0,.24,.43,.162,limb19)
+  ball(body,skin,0,1.427,0,.074,.11,.075)
+  ball(body,skin,0,1.585,-.013,.114,.154,.126)
+  ball(body,black,0,1.674,.009,.12,.091,.136)
+  ball(body,skin,0,1.575,-.132,.022,.034,.024)
+  if(i%3===1)ball(body,black,0,1.55,.101,.109,.175,.077)
+  if(i%4===0)ball(body,0x53372a,0,1.16,.155,.175,.238,.098)
   for(const d of [-1,1]){
-   const leg=group(body);leg.position.set(.105*d,.81,0);legs.push(leg)
-   part(leg,0x26364a,0,-.39,0,.155,.78,.17)
-   part(leg,black,0,-.74,-.05,.16,.115,.28)
-   const arm=group(body);arms.push(arm);arm.position.set(d*.26,1.36,0)
-   part(arm,0xac785b,0,-.27,0,.095,.53,.13)
+   ball(body,black,d*.045,1.609,-.127,.012,.008,.008)
+   const leg=group(body);leg.position.set(.098*d,.845,0);legs.push(leg)
+   part(leg,pants,0,-.197,0,.091,.415,.099,limb19).rotation.z=Math.PI
+   const knee=group(leg);knee.position.y=-.39;knees.push(knee)
+   part(knee,pants,0,-.187,0,.071,.39,.078,limb19).rotation.z=Math.PI
+   ball(knee,black,0,-.397,-.041,.078,.059,.144)
+   const arm=group(body);arms.push(arm);arm.position.set(d*.212,1.31,0)
+   ball(arm,cloth,d*.023,-.12,0,.074,.191,.082)
+   ball(arm,skin,d*.039,-.384,-.045,.05,.158,.056).rotation.x=.32
+   ball(arm,skin,d*.039,-.535,-.101,.049,.076,.047)
   }
-  return {body,legs,arms,start:i*65+10,side:i%2?1:-1}
+  return {body,legs,arms,knees,start:i*65+10,side:i%2?1:-1}
  })
+ function bend19(knees,cycle){
+  knees[0].rotation.x=-.52*Math.max(0,cycle)
+  knees[1].rotation.x=-.52*Math.max(0,-cycle)
+ }
  // Fictional shopfronts on mapped streets. Reuse a bounded set of GPU buffers.
  const quarter=group(city),plots=[],crowd=[],pools=new Map()
  const wheel18=new T.TorusGeometry(.28,.065,6,14),tank18=new T.CylinderGeometry(.68,.68,1.3,10)
@@ -529,7 +585,7 @@
  function put(g,color,x,y,z,w,h,d,rz=0,ry=0){
   let o=pools.get(g)
   if(!o){
-   o=new T.InstancedMesh(g,fronts.includes(g)?fronts.mat:wall18,g===cube?3200:100)
+   o=new T.InstancedMesh(g,photos.includes(g)?facade19:fronts.includes(g)?fronts.mat:wall18,g===cube?3200:photos.includes(g)?270:100)
    o.count=0;o.frustumCulled=false;quarter.add(o);pools.set(g,o)
   }
   stamp.position.set(x,y,z);stamp.rotation.set(0,ry,rz);stamp.scale.set(w,h,d);stamp.updateMatrix()
@@ -546,6 +602,7 @@
   put(cube,0xbcae99,0,.07,.84,8,.14,1.68)
   for(let j=0;j<floors;j++){
    let y=3.15+j*2.9
+   for(const x of [-1.97,1.97])put(photos[seed%3===0?0:seed%2?1:3],null,x,y+1.43,.14,3.89,2.69,1)
    put(cube,0xe2d9c6,0,y,.4,8.2,.18,1.12)
    for(let k of [-2.55,0,2.55]){
     put(cube,0x35434a,k,y+1.36,.055,1.68,1.88,.11)
@@ -562,6 +619,7 @@
    put(cube,0xb97952,-1,1.68,.58,.31,.36,.29)
    put(cube,0x242124,-1,1.88,.58,.33,.12,.31)
    for(const k of [-1.26,-.74])put(cube,0xb97952,k,1.27,.77,.12,.14,.47)
+   put(photos[4+seed%2],null,-1,1.19,1.61,2.33,.42,1)
    put(cube,0x835231,-1,.68,1.26,2.4,.86,.85)
    put(cube,accent,-1,2.13,1.23,2.7,.14,1.24)
    for(let k of [-2,0])put(cube,0x434033,k,1.55,1.27,.05,1.15,.05)
@@ -1205,7 +1263,7 @@
   const angle=roam?roam.angle:yaw(pos)
   district()
   let pedestrian=0
-  for(const {body,legs,arms,start,side} of walkers){
+  for(const {body,legs,arms,knees,start,side} of walkers){
    const p=quarter.visible&&crowd[pedestrian++]
    if(p){
     const time=walkTime*.57+p.seed,step=Math.sin(time)*2.45
@@ -1213,17 +1271,19 @@
     body.visible=true
     body.position.set(p.x+dx*step+dz*2.39,.08+.035*Math.abs(swing),-p.z-dz*step+dx*2.39)
     body.rotation.y=p.yaw+(Math.cos(time)>0?-1:1)*Math.PI/2
+    bend19(knees,Math.cos(step*4)*Math.cos(time))
     legs[0].rotation.x=.43*swing;legs[1].rotation.x=-.43*swing
     arms[0].rotation.x=-.31*swing;arms[1].rotation.x=.31*swing
     continue
    }
    const phase=walkTime+start,s=start+14*Math.sin(phase*.085)
-   body.visible=Math.abs(z-s)<95
+   body.visible=Math.abs(z-s)<(lite?42:82)&&(!roam||Math.abs(roam.u-west(s))<90)
    if(!body.visible)continue
    body.position.copy(at(s,side*6.28,.06));body.rotation.y=yaw(s)+(Math.cos(phase*.085)<0?Math.PI:0)
    const stride=Math.sin(s*4.5)*Math.cos(phase*.085)
    body.position.y+=.034*Math.abs(stride)
    body.rotation.z=.033*stride
+   bend19(knees,Math.cos(s*4.5)*Math.cos(phase*.085))
    legs[0].rotation.x=.46*stride;legs[1].rotation.x=-.46*stride
    arms[0].rotation.x=-.35*stride;arms[1].rotation.x=.35*stride
   }
