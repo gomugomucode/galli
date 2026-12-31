@@ -108,12 +108,19 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
-<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><details><summary>Street recording & performance</summary>
+<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><details hidden id="field22"><summary>Building survey · local only</summary>
+<p>Choose a mapped building. Crop a straight-on photo of its longest wall to the wall edges. Avoid faces and plates.</p>
+<label>Building<select style="max-width:65%" id="place22"></select></label>
+<p id="info22"></p>
+<label>Height in metres<input id="height22" style="width:90px" type="number" min="2" max="150" step="0.01"></label>
+<label>Wall photo<input id="photo22" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:60%"></label>
+<button id="save22">Apply locally</button> <button id="reset22">Reset building</button><p id="saved22" role="status"></p></details>
+<details><summary>Street recording & performance</summary>
 <p id="people20"></p><label>Street sound<select id="mix21"><option value="street">Game sounds</option><option value="market">Kathmandu recording</option></select></label><label>Local ambience<input style="max-width:60%" type="file" id="local20" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/webm"></label>
 <small id="source20">Generated traffic and footsteps. Selected files stay on this device for this session.</small>
-<button id="restore20">Clear file & reset sound</button>
+<button id="keep22">Save audio on device</button><button id="restore20">Clear file & reset sound</button>
 <p id="result20">Ride or walk for 15 seconds to measure rendered frames.</p>
-<button id="test20">Start 15 s test</button></details><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
+<button id="copy22">Copy result</button><button id="test20">Start 15 s test</button></details><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
@@ -344,7 +351,47 @@ function save16(){try{localStorage.setItem('galli-jatra',progress16)}catch{}}
 let marketRequested=false
 let local20='',mix21=readStore('galli-mix21')==='market'?'market':'street'
 $('mix21').value=mix21
+let db22,changed22=false
+globalThis.fieldDB22=async function(key,value){
+ const db=await(db22??=new Promise((ok,fail)=>{
+  const req=indexedDB.open('galli-field',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('local')
+  req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)
+ }))
+ return new Promise((ok,fail)=>{
+  const tx=db.transaction('local',value===undefined?'readonly':'readwrite'),s=tx.objectStore('local')
+  const req=value===undefined?s.get(key):value===null?s.delete(key):s.put(value,key)
+  tx.oncomplete=()=>ok(req.result);tx.onabort=()=>fail(tx.error)
+ })
+}
+$('save22').onclick=async()=>{
+ const id=$('place22').value,h=$('height22'),file=$('photo22').files[0],msg=$('saved22')
+ if(!h.checkValidity()||(!h.value&&!file)){msg.textContent='Enter a height from 2 to 150 m or choose a photo.';return}
+ try{
+  const data=await fieldDB22(id)||{}
+  if(h.value)data.height=Number(h.value)
+  if(file){
+   if(file.size>12000000)throw Error()
+   const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,768/Math.max(img.width,img.height))
+   c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
+   data.photo=c.toDataURL('image/jpeg',.82)
+  }
+  await fieldDB22(id,data);globalThis.applySite22(id,data);msg.textContent='Saved on this device.'
+ }catch{msg.textContent='Could not save. Check device storage and use an image under 12 MB.'}
+}
+$('reset22').onclick=async()=>{
+ const id=$('place22').value
+ try{await fieldDB22(id,null);globalThis.applySite22(id,null);$('saved22').textContent='Original restored.'}catch{$('saved22').textContent='Reset failed.'}
+}
+$('keep22').onclick=async()=>{
+ const file=$('local20').files[0]
+ if(!file||!file.type.startsWith('audio/')||file.size>20000000){$('source20').textContent='Choose audio under 20 MB first.';return}
+ try{await fieldDB22('audio',file);$('source20').textContent='Saved on this device · '+file.name}catch{$('source20').textContent='Storage unavailable.'}
+}
 function choose21(mode){
+ changed22=true
+ fieldDB22('audio',null).catch(()=>{$('source20').textContent='Unable to remove saved audio.'})
  mix21=mode;$('mix21').value=mode
  try{localStorage.setItem('galli-mix21',JSON.stringify(mode))}catch{}
  $('local20').value='';recording20(null)
@@ -361,11 +408,12 @@ function recording20(file){
  syncMarket()
 }
 $('local20').onchange=e=>{
- const file=e.target.files[0]
+ changed22=true;const file=e.target.files[0]
  if(file&&file.type.startsWith('audio/'))recording20(file)
  else if(file)$('source20').textContent='Choose an audio file'
 }
 $('restore20').onclick=()=>choose21('street')
+if(globalThis.indexedDB)fieldDB22('audio').then(file=>{if(file&&!changed22)recording20(file)}).catch(()=>{})
 function syncMarket(){
  if(soundOn&&!paused&&!document.hidden){
    if((local20||mix21==='market')&&!market&&typeof Audio!=='undefined'){
@@ -907,6 +955,9 @@ document.addEventListener?.('visibilitychange',()=>{
  if(document.hidden){onblur();persist()}
 })
 let lastPaint=-Infinity
+$('copy22').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('result20').textContent);$('copy22').textContent='Copied'}catch{$('copy22').textContent='Select the result to copy'}
+}
 let sample20=null
 const prior21=readStore('galli-bench21')
 if(typeof prior21==='string')$('result20').textContent='Last test · '+prior21
@@ -933,7 +984,7 @@ function measure20(now){
   m.left=left;return
  }
  const report=mode+' · '+(1000*m.frames/m.elapsed).toFixed(1)+' FPS · '+Math.round(100*m.slow/m.frames)+'% frames over 50 ms'
- const summary=report+' · '+innerWidth+'×'+innerHeight+' · '+new Date().toLocaleString()
+ const summary='GALLI 22 · '+(/Android/i.test(globalThis.navigator?.userAgent||'')?'Android browser':'Browser')+' · '+report+' · '+innerWidth+'×'+innerHeight+' · '+new Date().toLocaleString()
  try{localStorage.setItem('galli-bench21',JSON.stringify(summary))}catch{}
  $('result20').textContent=summary;$('run20').textContent=report;sample20=null
  setTimeout(()=>{if(!sample20)$('run20').hidden=true},7000)
@@ -949,4 +1000,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=21"></script></html>
+</script><script src="world.js?v=22"></script></html>
