@@ -1,7 +1,7 @@
 // OSM coordinates are metres west and south. Render only the local neighbourhood.
 function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,iron,cement,fronts,shops,data}){
  const cache=new Map(),tiles=data.tiles
- const wall=facades.map(m=>m.clone())
+ const wall=facades
  const roofs=new T.MeshLambertMaterial({color:0x948675,side:T.DoubleSide})
  const shade=new T.MeshBasicMaterial({color:0x503723,transparent:true,opacity:.21,depthWrite:false})
  const tank=new T.CylinderGeometry(.57,.54,1.24,10)
@@ -50,10 +50,11 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
   }
   positions.forEach((p,i)=>surface(p,wall[i],uv[i]))
   surface(tops,roofs)
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o.material!==shade;o.receiveShadow=true}})
   return g
  }
  const lines=group(city)
- const leaf=new T.IcosahedronGeometry(1,1)
+ const leaf=new T.IcosahedronGeometry(1,2)
  function roadside(x,z,rotation,index){
   const g=group(lines)
   g.position.set(x,0,z);g.rotation.y=rotation
@@ -61,7 +62,10 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
    part(g,0x654737,0,1.87,0,.21,3.74,.21)
    for(let i=-1;i<=1;i++){
     pipe(g,0x664732,.075,[0,2,0],[i*.95,3.4,0])
-    part(g,[0x51743a,0x658543,0x405e32][i+1],i*.95,3.75+(i===0?.88:0),i*.22,1.34,1.55,1.27,leaf)
+    for(let n=0;n<8;n++){
+     const angle=n*2.4+x,scale=.55+.24*Math.cos(n+x)
+     part(g,[0x547039,0x788d43,0x405e32,0x628144][n%4],i*.87+Math.sin(angle)*.65,3.48+(i===0?.84:0)+n*.16,Math.cos(angle)*.71,scale+.24,scale+.32,scale+.28,leaf)
+    }
    }
    part(g,shade,0,.1,0,1.75,.015,1.58,leaf)
    return
@@ -74,7 +78,8 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
   for(let n=-4;n<=4;n++)part(g,n%2?0xf4dbad:0xad3824,n*.3,2.32,0,.305,.14,1.78).rotation.x=.14
   for(let n=0;n<24;n++)part(g,[0xf19621,0x9ca543,0xbc3920][n%3],(n%8-3.5)*.26,1.12,Math.floor(n/8)*.24-.24,.15,.13,.15,leaf)
  }
- for(const [a,b,c,d,r] of data.roads){
+ for(const segment of data.roads){
+  const [a,b,c,d,r]=segment[1]>segment[3]?[segment[2],segment[3],segment[0],segment[1],segment[4]]:segment
   const L=Math.hypot(c-a,d-b)
   if(r<3.5||L<12)continue
   const rot=Math.atan2(d-b,c-a)
@@ -83,14 +88,30 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
    part(lines,color,a+(c-a)*t-(d-b)*o/L,y,-b-(d-b)*t-(c-a)*o/L,len,.009,w).rotation.y=rot
   }
   for(const side of [-1,1]){
-   strip(L/2,side*(r-.23),.11,L-7,0xe0c98a)
-   strip(L/2,side*(r+1),1.96,L-9,0xab9e8b,.018)
+   strip(L/2,side*(r-.23),.11,L-7,0xb3a57a)
+   strip(L/2,side*(r+1),1.96,L-9,0x998b79,.044)
    for(let s=5;s<L-5;s+=2)strip(s,side*(r+.11),.21,1.97,s%4===1?0xddd6c6:0x454440,.106)
   }
-  for(let s=7;s<L-5;s+=7)strip(s,0,.135,3.25,0xe4e1ce)
+  // Only place the median on the divided Traffic Chowk approach.
+  if(a>=-35&&a<0&&b>=-235&&b<0&&c>a&&d>b&&a>-35+(b+234)*.19-3){
+   strip(L/2,6.75,3.4,L-10,0x8c7961,.085)
+   for(let s=6;s<L-6;s+=2.5){
+    const x=a+((c-a)*s-(d-b)*6.75)/L,z=-b-((d-b)*s-(c-a)*6.75)/L
+    part(lines,iron,x,.57,z,.045,1,.045)
+    if(s+2.5<L-6)strip(s+1.25,6.75,.045,2.5,iron,.86)
+    if((s-6)%30===0){
+     part(lines,0x707572,x,4.6,z,.14,9,.14)
+     part(lines,0x5b6263,x,8.6,z,4,.12,.13)
+     part(lines,0x253946,x,9.1,z,1.5,.07,1.06).rotation.x=.24
+     for(const side of [-1,1])part(lines,0xefe4c4,x+side*2,8.57,z,.68,.14,.32)
+    }
+   }
+  }
+  for(let s=7;s<L-5;s+=7)strip(s,0,.135,3.25,0xada997)
   if(L>35)for(let i=-4;i<=4;i++)strip(6,i*.77,.39,2.3,0xe9e5d5,.087)
   for(let s=15;s<L-9;s+=21){
    const side=(Math.floor(s/21)%2?1:-1),o=side*(r+1.59)
+   if(side===1&&b<0&&a>=-35&&a<0&&r===4)continue
    roadside(a+((c-a)*s-(d-b)*o)/L,-b-((d-b)*s+(c-a)*o)/L,rot+Math.PI/2,Math.floor(s/21))
   }
   for(let s=10;s<L-8;s+=26){
@@ -133,6 +154,7 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
   }
  })
  batchStatic(lines)
+ lines.traverse(o=>{if(o.isMesh){o.castShadow=o.material!==shade;o.receiveShadow=true}})
  let last=''
  return (u,z,lite,free)=>{
   lines.visible=free

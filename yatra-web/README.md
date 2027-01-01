@@ -26,6 +26,11 @@ Road and building data are derived from © OpenStreetMap contributors under ODbL
 
 ## Verify
 
+Photo credits for the 3D ride (WebP conversions and in-game texture crops retain the linked licenses):
+
+- [Kanti School, Nirmal Raj Joshi](https://commons.wikimedia.org/wiki/File:Kanti_School_-_panoramio.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). School elevation and courtyard, projected on the mapped footprint. The four-storey treatment reflects the photograph.
+- [Butwal Municipality1](https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg) and [Butwal Municipality4](https://commons.wikimedia.org/wiki/File:Butwal_Municipality4.jpg), Bhupendra Shrestha, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Ridge, window bays, asphalt and road edge. The same bays appear on multiple buildings. Median and street furniture placements are estimates.
+
 ### Central Butwal free ride
 
 The [central corridor dataset](/ride/city.json) adds 4,353 building outlines grouped into 100 m cells, 1,127 road segment records before deduplication, and five bilingual map points. Derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the OSM map API, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coverage was sampled between 27.684–27.707 N and 83.462–83.468 E. Geometry uses the same west/south origin as blocks.json. Junctions in free ride use mapped points. Legacy delivery missions retain their original endpoints and distances.
