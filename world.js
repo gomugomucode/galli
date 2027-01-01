@@ -244,7 +244,7 @@
   function visit(i){
    if(walking||!globalThis.drawWorld)return
    if(!roam)toggleRide()
-   resetView();globalThis.cityGuide?.clear();Object.assign(roam,choices[i].point,{lift:0,slip:0,viewpoint:choices[i].name,school:!!choices[i].point.school,arrival:performance.now()})
+   resetView();globalThis.cityGuide?.clear();Object.assign(roam,choices[i].point,{lift:0,slip:0,steering:0,pressure:0,throttle:0,viewpoint:choices[i].name,school:!!choices[i].point.school,arrival:performance.now()})
    v=lean=0;keys={};auto=riding=paused=mapPaused=false
    $('south').textContent=choices[i].name
    if(atlasDialog.open)atlasDialog.close()
@@ -259,20 +259,27 @@
  function freeRide(){
   let u=west(pos),z=south(pos)
   if(!onStreet(u,z)) [u,z]=[0,0]
-  const state={u,z,angle:yaw(pos),distance:0,edge:false,slip:0,lift:0,
+  const state={u,z,angle:yaw(pos),distance:0,edge:false,slip:0,lift:0,steering:0,pressure:0,throttle:0,
    step(dt){
     if(keys.w)riding=true
-    if(keys.s)auto=false
-    const [power,limit,brakes]=profiles[config[0]]
-    v=clamp(v+dt*(keys.s?-brakes*(config[2]===1 ? .72:1):keys.w||auto?power:-4),0,limit*.62)
-    const steer=Number(!!keys.d)-Number(!!keys.a)
-    lean+=(steer*Math.min(v/4,1)-lean)*Math.min(dt*8,1)
-    const drift=keys.x&&v>4&&config[0]<3
-    this.slip+=((drift?steer*.58:0)-this.slip)*Math.min(1,dt*5)
-    this.lift+=((keys.r&&v>3&&!drift&&config[0]<3?.41:0)-this.lift)*Math.min(1,dt*4)
+    v=driveSpeed(this,dt,.62)
+    const input=Number(!!keys.d)-Number(!!keys.a)
+    const bike=config[0]<4,wet=config[2]===1
+    const drift=keys.x&&v>4&&config[0]<3&&!keys.hard
+    const response=profiles[config[0]][3]
+    this.steering+=(input-this.steering)*(1-Math.exp(-dt*(input?response:18)))
+    // Limit cornering force with speed. Preserve foot-assisted turns at a stop.
+    const grip=(wet?5.2:7.8)*(1-.35*this.pressure)
+    const turnLimit=Math.min(.78+v*.28,bike?1.52:1.05,grip/Math.max(v,.1))
+    const yawRate=this.steering*(drift?1.67:turnLimit)*(1-this.lift*.65)
+    const bank=bike?Math.atan(v*yawRate/9.81):yawRate*.1
+    lean+=(bank/.58-lean)*(1-Math.exp(-dt*8))
+    this.slip+=((drift?this.steering*.46:0)-this.slip)*(1-Math.exp(-dt*6))
+    this.lift+=((keys.r&&v>3&&!drift&&!this.pressure&&config[0]<3?.41:0)-this.lift)*(1-Math.exp(-dt*4))
     if(drift)v=Math.max(0,v-3.8*dt)
-    this.angle-=steer*dt*(drift?1.8:1.32)
-    const a=this.u-Math.sin(this.angle+this.slip)*v*dt,b=this.z+Math.cos(this.angle+this.slip)*v*dt
+    const heading=this.angle+this.slip-yawRate*dt*.5
+    this.angle-=yawRate*dt
+    const a=this.u-Math.sin(heading)*v*dt,b=this.z+Math.cos(heading)*v*dt
     if(!onStreet(a,b)){v=0;auto=false;this.edge=true;return}
     if(v>0)this.edge=false
     this.u=a;this.z=b;this.distance+=v*dt
@@ -795,10 +802,24 @@
   }
   return {body,legs,arms,knees,start:i*65+10,side:i%2?1:-1}
  })
- function bend19(knees,cycle){
-  knees[0].rotation.x=-.52*Math.max(0,cycle)
-  knees[1].rotation.x=-.52*Math.max(0,-cycle)
+ // Interpolate the original Blender curves by distance, independent of FPS.
+ function pose(curve,phase){
+  const frame=(phase-Math.floor(phase))*curve.length,i=Math.floor(frame)
+  return curve[i]+(curve[(i+1)%curve.length]-curve[i])*(frame-i)
  }
+ function walkCycle(body,legs,knees,arms,phase){
+  const c=motionClips
+  body.position.y+=pose(c.hipRise,phase)
+  body.rotation.y+=pose(c.pelvis,phase)
+  body.rotation.z=.022*Math.sin(phase*Math.PI*2)
+  for(let side=0;side<2;side++){
+   const t=phase+side*.5
+   legs[side].rotation.x=pose(c.thigh,t)
+   knees[side].rotation.x=pose(c.knee,t)
+   arms[side].rotation.x=pose(c.shoulder,t)
+  }
+ }
+
  // Fictional shopfronts on mapped streets. Reuse a bounded set of GPU buffers.
  const quarter=group(city),plots=[],crowd=[],pools=new Map()
  const wheel18=new T.TorusGeometry(.28,.065,6,14),tank18=new T.CylinderGeometry(.68,.68,1.3,10)
@@ -1474,7 +1495,10 @@
    const b=w.body
    model.position.copy(b.position);model.position.y=.07
    model.rotation.y=b.rotation.y+Math.PI
-   if(!paused)mixer.update(dt*(1+.06*i))
+   if(actor.last!==w){actor.last=w;actor.previous=b.position.clone()}
+   const moved=b.position.distanceTo(actor.previous)
+   if(!paused&&moved<1)mixer.update(moved/1.32)
+   actor.previous.copy(b.position)
    b.visible=false;w.imported=true;count++
   })
   const label=$('people20'),status=count+' imported pedestrians nearby · '+mapped20.length+' mapped Market galli buildings'
@@ -1534,7 +1558,7 @@
   if(!gauge.visible)return
   const size=Math.min(.78,cam.aspect*.93)
   gauge.scale.setScalar(size);gauge.position.y=-.295+.068*size
-  const level=Math.round(fuel),key=[i,speed,gear,rpm,level,keys.s].join('/')
+  const level=Math.round(fuel),key=[i,speed,gear,rpm,level,keys.s||keys.hard].join('/')
   if(key===lastInstrument)return
   lastInstrument=key
   const c=lcd,accent=['#ffc16b','#97ee67','#60d9ff'][i]
@@ -1551,7 +1575,7 @@
   }
   label(rpm*100,132,133,34,'white');label('RPM',132,164,22,accent)
   label('F '+level+'%',138,215,22,level<15?'#ff6e43':accent)
-  label(keys.s?'BRAKE':'',500,222,20,keys.s?'#ff5942':accent)
+  label(keys.s||keys.hard?'BRAKE':'',500,222,20,keys.s?'#ff5942':accent)
   screen.needsUpdate=true
  }
  function imported(i,origin,angle,distance){
@@ -1565,7 +1589,7 @@
    activeBike=bike;bike.body.visible=true
   }
   hd.position.copy(origin);hd.position.y+=bounce
-  hd.rotation.set(-pitch,angle-lean*.1+Math.PI,lean*.26,'YXZ')
+  hd.rotation.set(-pitch,angle-lean*.1+Math.PI,lean*(roam?.48:.26),'YXZ')
   const {bones:b,person,axles}=bike
   rearKit.position.set(0,[.65,.86,.79][i],axles[1].z-axles[1].r-.018)
   rearKit.rotation.x=.15
@@ -1575,10 +1599,12 @@
    w.position.y=y+unsprung[j]-bounce-z*Math.sin(pitch)
    w.quaternion.copy(q).premultiply(axleQ.setFromAxisAngle(axisX,distance/r))
   })
-  const leanForward=[.18,.29,.68][i]+v*.002-loadShift*.007
+  const breath=walkTime*.29
+  const leanForward=[.18,.29,.68][i]+v*.002-loadShift*.007+pose(motionClips.riderChest,breath)
+  person.position.x=-lean*.032
   person.position.set(0,[-.105,.055,-.028][i],[-.245,-.13,-.19][i])
   b.spine.rotation.set(leanForward,0,-lean*.12)
-  b.neck.rotation.set(-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+clamp(-lookX*.27,-.52,.52),0)
+  b.neck.rotation.set(pose(motionClips.riderHead,breath)-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+clamp(-lookX*.27,-.52,.52),0)
   hd.worldToLocal(b.neck.getWorldPosition(neckPoint))
   pack.position.copy(neckPoint)
   pack.position.y-=.193*Math.cos(leanForward)-.17*Math.sin(leanForward)
@@ -1627,18 +1653,20 @@
    bounce+=rate*h;pitch+=pitchRate*h
   }
  }
+ let followAngle=null,followSpeed=0,followBank=0
  let gaze=null,lookX=0,lookY=0
  const center=$('centerView')
  function resetView(){
-  gaze=null;lookX=lookY=0;center.hidden=true
+  followAngle=null;gaze=null;lookX=lookY=0;center.hidden=true
  }
+ globalThis.recenterRide=resetView
  center.onclick=resetView
  window.addEventListener('keydown',e=>{
   if(e.key==='Home'&&!paused&&!canvas.hidden){e.preventDefault();resetView()}
  })
  function rotateView(x,y){
   lookX=(lookX+x)%(Math.PI*2)
-  lookY=clamp(lookY+y,cockpit||walking?-.98:-.18,1.06)
+  lookY=clamp(lookY+y,cockpit||walking?-1.38:-.42,1.06)
   center.hidden=false
   if(roam)roam.arrival=-Infinity
  }
@@ -1647,19 +1675,19 @@
   canvas.setPointerCapture(e.pointerId)
   gaze={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
- canvas.onpointermove=e=>{
+ window.addEventListener("pointermove",e=>{
   if(paused||canvas.hidden||document.querySelector('dialog[open]'))return
   const sensitivity=Math.PI/Math.max(260,canvas.clientWidth*.56)
   // Mouse hover rotates freely. Touch and pen require a captured contact.
   if(e.pointerType==='mouse'&&!gaze){
-   if(e.buttons===0&&(e.movementX||e.movementY))
+   if(e.buttons===0&&!e.target.closest?.("button,a,input,select,summary,details")&&(e.movementX||e.movementY))
     rotateView(e.movementX*sensitivity,e.movementY*.004)
    return
   }
   if(gaze?.id!==e.pointerId)return
   rotateView((e.clientX-gaze.x)*sensitivity,(e.clientY-gaze.y)*.005)
   gaze.x=e.clientX;gaze.y=e.clientY
- }
+ })
  canvas.onlostpointercapture=e=>{if(gaze?.id===e.pointerId)gaze=null}
  canvas.ondblclick=resetView
  function freeLook(firstPerson,dt,origin){
@@ -1678,7 +1706,7 @@
    const pivot=origin.clone().setY(1.23)
    const orbit=new T.Spherical().setFromVector3(cam.position.clone().sub(pivot))
    orbit.theta-=lookX
-   orbit.phi=clamp(orbit.phi-lookY,.18,Math.PI/2-.025)
+   orbit.phi=clamp(orbit.phi-lookY,.055,Math.PI/2-.025)
    cam.position.setFromSpherical(orbit).add(pivot)
    cam.lookAt(pivot)
   }
@@ -1743,13 +1771,11 @@
    const pathDistance=10+Math.floor(n/2)*97+(n%2)*8+direction*walkTime*pace
    const sidewalk=roam&&globalThis.cityGuide?.along(pathDistance,side*(4.77+n%3*.19))
    if(sidewalk&&Math.hypot(sidewalk.u-roam.u,sidewalk.z-z)<80){
-    const phase=walkTime*pace*4.58+n,step=Math.sin(phase)
+    const phase=walkTime*pace/(1.34*body.scale.x)+n*.37
     body.visible=true
-    body.position.set(sidewalk.u,.087+.024*Math.abs(step),-sidewalk.z)
-    body.rotation.set(0,sidewalk.angle+(direction<0?Math.PI:0)+.045*step,.025*step,'YXZ')
-    bend19(knees,Math.cos(phase))
-    legs[0].rotation.x=.43*step;legs[1].rotation.x=-.43*step
-    arms[0].rotation.x=-.32*step;arms[1].rotation.x=.32*step
+    body.position.set(sidewalk.u,.087,-sidewalk.z)
+    body.rotation.set(0,sidewalk.angle+(direction<0?Math.PI:0),0,'YXZ')
+    walkCycle(body,legs,knees,arms,phase)
     continue
    }
    const p=quarter.visible&&crowd[n]
@@ -1759,9 +1785,7 @@
     body.visible=true
     body.position.set(p.x+dx*step+dz*2.39,.08+.035*Math.abs(swing),-p.z-dz*step+dx*2.39)
     body.rotation.y=p.yaw+(Math.cos(time)>0?-1:1)*Math.PI/2
-    bend19(knees,Math.cos(step*4)*Math.cos(time))
-    legs[0].rotation.x=.43*swing;legs[1].rotation.x=-.43*swing
-    arms[0].rotation.x=-.31*swing;arms[1].rotation.x=.31*swing
+    walkCycle(body,legs,knees,arms,step/1.34)
     continue
    }
    const phase=walkTime+start,s=start+14*Math.sin(phase*.085)
@@ -1771,9 +1795,8 @@
    const stride=Math.sin(s*4.5)*Math.cos(phase*.085)
    body.position.y+=.034*Math.abs(stride)
    body.rotation.z=.033*stride
-   bend19(knees,Math.cos(s*4.5)*Math.cos(phase*.085))
-   legs[0].rotation.x=.46*stride;legs[1].rotation.x=-.46*stride
-   arms[0].rotation.x=-.35*stride;arms[1].rotation.x=.35*stride
+   walkCycle(body,legs,knees,arms,s/1.34)
+
   }
   animate20(origin,dt)
   sun.target.position.copy(origin);sun.position.copy(sun.target.position).add(skyOffset)
@@ -1823,7 +1846,7 @@
   previousSpeed=v
   moto.position.copy(origin);moto.position.y+=bounce
   moto.rotation.order='YXZ'
-  moto.rotation.set(pitch,angle-lean*.1,-lean*.26)
+  moto.rotation.set(pitch,angle-lean*.1,-lean*(roam?.48:.26))
   for(const wheel of wheels){
    const dz=wheel.position.z
    wheel.position.y=(.33*scale+unsprung[dz<0?0:1]-bounce+dz*Math.sin(pitch))/Math.cos(pitch)
@@ -1833,11 +1856,11 @@
   for(const o of sliders)o.position.y=o.userData.y+frontTravel
   for(const o of shocks){o.scale.y=1-rearTravel/.32;o.position.y=.71*(1-o.scale.y)}
   for(const o of arms){o.position.y=.375+rearTravel*.5;o.rotation.x=o.userData.angle-rearTravel/.68}
-  upper.rotation.set((model===2?-.17:model===1?.06:0)+loadShift*.006-v*.002,-lean*.065,-lean*.095)
+  upper.rotation.set((model===2?-.17:model===1?.06:0)+loadShift*.006-v*.002-pose(motionClips.riderChest,walkTime*.29),-lean*.065,-lean*.095)
   upper.position.y=.91+.004*Math.sin(walkTime*3)-bounce*.35
   helmet.rotation.set(-upper.rotation.x*.75-pitch,-lean*.33,lean*.1)
   for(const pose of limbs)pose()
-  tail.material.emissiveIntensity=keys.s?3:.55
+  tail.material.emissiveIntensity=keys.s||keys.hard?3:.55
   shade.position.copy(origin);shade.position.y+=.009;shade.rotation.y=angle
   const speed=Math.round(v*3.6),gear=model===3?'D':speed<2?'N':Math.min(6,1+Math.floor(speed/18))
   const rpm=Math.round((speed<2?1300:model===3?2400+speed*75:1800+speed*320/gear)/100)
@@ -1882,12 +1905,34 @@
   beam.position.z=driving?-2.05:hd.visible?.94:-.86
   shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
-  const back=cockpit ? .18 : driving?6.3:3.98
+  // Smooth only the chase heading, keeping the player and mouse response immediate.
+  const chase=roam&&!walking&&!cockpit
+  if(!chase||followAngle===null){
+   followAngle=chase?angle:null;followSpeed=v;followBank=lean
+  }
+  if(chase&&!paused){
+   const delta=angle-followAngle
+   followAngle+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*8.5))
+   followSpeed+=(v-followSpeed)*(1-Math.exp(-dt*3))
+   followBank+=(lean-followBank)*(1-Math.exp(-dt*6))
+  }
+  const flow=chase?clamp(followSpeed/18,0,1):0
+  const fov=62+flow*4
+  if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  const back=cockpit ? .18 : (driving?6.3:3.98)+flow*.61
   if(roam){
    const pan=(roam.pan||0)*Math.max(0,1-roam.distance/5)
-   const facing=new V(-Math.sin(angle+pan),0,-Math.cos(angle+pan))
+   const heading=(chase?followAngle:angle)+pan
+   const facing=new V(-Math.sin(heading),0,-Math.cos(heading))
    cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:driving?3.05:2.23
-   cam.lookAt(origin.clone().addScaledVector(facing,10).setY(-.2))
+   const aim=origin.clone().addScaledVector(facing,10).setY(-.2)
+   if(chase){
+    cam.position.y+=flow*.17+clamp(-loadShift*.012,-.06,.09)
+    aim.x+=Math.cos(heading)*followBank*.76
+    aim.z-=Math.sin(heading)*followBank*.76
+   }
+   cam.lookAt(aim)
+   if(chase)cam.rotateZ(-followBank*.032)
   }else{
   cam.position.copy(at(pos-back,x+(cockpit?0:.64),cockpit?1.49:driving?3:2.16))
   cam.lookAt(at(pos+10,x,cockpit?-.38:-.22))
@@ -1937,10 +1982,10 @@
   lastDraw=performance.now();samples=elapsed=0
   globalThis.drawWorld=active?draw:null
   canvas.hidden=!active;$('city').hidden=active
-  mode.textContent=active?'Use 2D':'Use 3D'
+  mode.hidden=active
  }
  if(pilot)void loadDistrictRoads()
- draw();mode.disabled=false;mode.onclick=()=>show(canvas.hidden);show(true)
- canvas.addEventListener('webglcontextlost',()=>{show(false);mode.disabled=true;mode.textContent='2D only'})
- }catch(error){console.warn('3D unavailable',error);mode.textContent='2D only'}
+ draw();show(true)
+ canvas.addEventListener('webglcontextlost',()=>{show(false);mode.textContent='3D unavailable'})
+ }catch(error){console.warn('3D unavailable',error);mode.hidden=false;mode.textContent='3D unavailable'}
 })()

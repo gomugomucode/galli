@@ -17,8 +17,8 @@ assert(index===0&&pos===0&&cash===0)
 keys.w=true;step(.1);assert(v>0)
 paused=true;const saved=pos;step(.1);assert(saved===pos)
 paused=false;keys.s=true;step(.1);assert(v===0)
-$('view').onclick();assert(cockpit)
-$('view').onclick();assert(!cockpit)
+switchCamera();assert(cockpit)
+switchCamera();assert(!cockpit)
 cars=[{s:pos+4.4,l:x,speed:7}]
 keys={w:true};v=20;step(.02)
 assert(v===7&&warning>0)
@@ -84,3 +84,29 @@ for(const hz of [1,3,5,15,30,60,120,180]){
  `)(ensure,hz)
 }
 console.log('Frame pacing and suspension tests passed')
+
+// Run the production free-ride step on a clear test surface.
+const rideCode=world.slice(world.indexOf('function freeRide()'),world.indexOf('function toggleRide()'))
+new Function('assert',code+rideCode+`
+const south=()=>0,yaw=()=>0,onStreet=()=>true
+function trial(speed,input,seconds,weather=0,hz=120){
+ config=[0,1,weather,0]
+ const bike=freeRide()
+ keys=input;v=speed;lean=0;auto=false
+ for(let frame=0;frame<seconds*hz;frame++)
+  for(let i=0;i<120/hz;i++)bike.step(1/120)
+ return {speed:v,distance:bike.distance,angle:bike.angle,bank:lean}
+}
+const launch=trial(0,{w:true},2)
+assert(launch.speed>5&&launch.speed<9)
+assert.deepStrictEqual(launch,trial(0,{w:true},2,0,30))
+const normal=trial(12,{s:true},4),hard=trial(12,{hard:true,w:true},4)
+const wet=trial(12,{s:true},4,1)
+assert(normal.speed===0&&hard.speed===0&&wet.speed===0)
+assert(hard.distance<normal.distance&&normal.distance<wet.distance)
+const slow=trial(5,{a:true},1),fast=trial(13,{a:true},1)
+assert(slow.angle>fast.angle&&fast.angle>0)
+assert(Math.abs(fast.angle+trial(13,{d:true},1).angle)<1e-6)
+assert(trial(12,{},1).speed>trial(12,{s:true},1).speed)
+console.log('2s km/h',launch.speed*3.6,'stop metres (normal/hard/wet)',normal.distance,hard.distance,wet.distance,'turn radians (slow/fast)',slow.angle,fast.angle)
+`)(ensure)

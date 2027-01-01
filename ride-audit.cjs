@@ -30,8 +30,8 @@ const stats=await p.evaluate(async pts=>{
  const dist=j=>Math.hypot(pts[j][0]-X,pts[j][1]-Y)
  while(i<pts.length-1&&dist(i)<1.05)i++
  const d=dist(i),a=Math.atan2(X-pts[i][0],pts[i][1]-Y)-roam.angle
- const err=Math.atan2(Math.sin(a),Math.cos(a))
- const target=Math.abs(err)>.47?0:Math.min(13,Math.sqrt(17*Math.max(0,d-.45)))
+ const err=Math.atan2(Math.sin(a),Math.cos(a))+roam.steering*.054
+ const target=Math.abs(err)>.47?0:Math.min(13,Math.sqrt(10*Math.max(0,d-.45)))
  key('a',err>.008);key('d',err<-.008);key('w',v<target);key('s',v>target+.05)
  if(!fuel){key('f',true);key('f',false);if(fuel)reserves++}
  realStep(dt);elapsed+=dt
@@ -62,4 +62,3 @@ await p.close()
 }
 }finally{await browser.close()}
 })()
-

@@ -82,10 +82,42 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 @media(max-height:480px){#job{max-height:calc(100dvh - 160px)}}
 #south{max-width:110px;overflow-wrap:anywhere}@media(max-width:650px){#south{max-width:76px}}#startPlace{width:100%;color:#deff60}#welcome{max-height:94dvh;overflow:auto}#welcome hr{border:0;border-top:1px solid #ffffff30;margin:16px 0}#stops3d{max-width:95%}#guidePanel:not([hidden]){display:grid;gap:6px;margin-bottom:10px}#guidePanel :is(input,select){width:100%;max-width:100%;padding:9px;background:#213944;color:white;border:1px solid #779197;border-radius:6px}#guideTo{background:#deff60;color:#142323}#directions{color:#deff60;max-width:190px;font-size:12px}#guidePanel button{padding:8px}#guideStatus{letter-spacing:0}#atlasDialog:has(#guidePanel:not([hidden])) #routeSheet{height:clamp(125px,calc(90dvh - 375px),410px)}
 @media(max-height:530px){#job{max-width:min(210px,36vw);max-height:calc(100dvh - 170px)}}
+
+#mode{position:absolute;bottom:98px;left:3%;background:#102524;padding:8px}button:disabled{opacity:.6;cursor:default}body>header,body>footer,#job{pointer-events:none}
+body>header button,body>footer button,#job button,#job summary,#job details{pointer-events:auto}
+#job{max-width:min(235px,60vw);gap:5px;background:#0b2026dc}
+#job:has(details[open]){pointer-events:auto}
+#job summary{font-size:12px;cursor:pointer;padding:6px 0;color:#ddff68}
+#job details button{margin:3px 0}
+#centerView{bottom:106px}
+#welcome[open]{display:grid;grid-template-columns:1.12fr 1fr;width:min(92vw,920px);padding:0;border-radius:18px;background:#102524;max-height:93dvh}
+#welcome::backdrop{background:#051614b8;backdrop-filter:blur(6px)}
+.ride-cover{background:center/cover url('butwal-ride.jpg');position:relative;min-height:100%}
+.ride-cover span{position:absolute;top:20px;left:20px;background:#102524ed;color:#e2ff84;font:600 11px monospace;border-radius:6px;padding:10px}
+.launch-form{padding:clamp(24px,3.4vw,44px);min-width:0}
+#welcome h1{font-size:clamp(46px,6vw,70px);line-height:1;margin:14px 0 0}
+#welcome p{margin:6px 0 18px;color:#e8efeb}
+#welcome label{margin:14px 0}
+#startPlaces label{display:grid;grid-template-columns:1fr}
+#destination{width:100%;max-width:100%;min-width:0;font-size:15px;padding:12px;background:#1b3633}
+#welcome #startPlace{background:#dfff61;color:#102524}
+#welcome #enterRide{margin-top:10px;color:white;background:#23403e}
+#welcome footer{line-height:1.7}
+#dismiss{z-index:1}
+@media(max-width:700px){
+ #welcome[open]{display:block;max-width:440px}
+ .ride-cover{min-height:0;height:clamp(108px,24dvh,205px);background-position:50% 67%}
+ .ride-cover span{top:12px;left:12px;font-size:9px}
+ .launch-form{padding:19px}
+ #welcome h1{margin-top:6px}
+ #job{padding:9px}
+ #centerView{bottom:82px}
+}
+@media(max-height:530px){.ride-cover{display:none}#welcome[open]{display:block;max-width:460px}.launch-form{padding:15px}#welcome h1{font-size:34px}#job{pointer-events:auto}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
-<section id="job"><div hidden id="directions"><span id="routeHint"></span> <button id="endGuide" aria-label="Stop directions">×</button></div><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><div hidden id="stunts"><button data-k="r">Wheelie · R</button> <button data-k="x">Drift · X</button></div><button id="explore" hidden>Free ride</button><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></section>
+<section id="job"><div hidden id="directions"><span id="routeHint"></span> <button id="endGuide" aria-label="Stop directions">×</button></div><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><details id="extras"><summary>More actions</summary><div hidden id="stunts"><button data-k="r">Wheelie · R</button> <button data-k="x">Drift · X</button></div><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></details><button id="explore" hidden>Free ride</button></section>
 <dialog id="storyBook" aria-labelledby="subject">
 <button id="bookClose" aria-label="Close stories">×</button><small id="chapter"></small>
 <h2 id="subject"></h2><p id="storyNP" lang="ne"></p><p id="storyEN"></p>
@@ -97,18 +129,18 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
 <section id="guidePanel" hidden><input type="search" id="findPlace" placeholder="Find a place · ठाउँ खोज्नुहोस्" aria-label="Find a place"><select id="nearby" aria-label="Nearby places"></select><div><button id="guideTo">Ride there</button> <button id="jumpTo">Start here</button></div><small id="guideStatus" role="status"></small></section><div id="mapTools"><select hidden id="stops3d" aria-label="Jump to a Butwal landmark"></select><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
-<button hidden id="centerView" title="Recenter camera (Home)">↺ Center view</button><aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
+<button hidden id="centerView" title="Recenter camera (Home)">↺ Center view</button><output id="mode" hidden></output>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p>Cropped photo textures: <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Butwal_city.jpg">Butwal city by Pravin.sharma.758</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Jitgadi_Fort.png">Jitgadi Fort by SNOW 977</a> and <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:IMG._Siddha_Baba_Temple.jpg">Siddha Baba Temple by Vedasamrata</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Photo textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Kanti_School_-_panoramio.jpg" target="_blank" rel="noopener">Kanti School by Nirmal Raj Joshi</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Road surface adapted from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality4.jpg" target="_blank" rel="noopener">Butwal Municipality4 by Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Resized, cropped and mapped onto illustrative geometry. <span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>Pedestrians · <a href="https://tevy.dev/models/casual-walker" target="_blank" rel="noopener">Casual Walker</a> and <a href="https://tevy.dev/models/hiker" target="_blank" rel="noopener">Hiker</a> by tevy · CC0. Market galli outlines © OpenStreetMap contributors, ODbL. Estimated heights. Optional audio · 14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
 <dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="voice17" hidden>सुन्नुहोस् · Listen</button>
 <a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
-<button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
-<h1 id="brand">GALLI</h1><p>Ride through Butwal · बुटवल</p>
+<div class="ride-cover"><span>01　/　TRAFFIC CHOWK　·　बुटवल</span></div><div class="launch-form"><button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
+<h1 id="brand">GALLI</h1><p>Ride through Butwal</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
-<div id="startPlaces" hidden><label>Explore in 3D<select id="destination"></select></label><button id="startPlace">Start free ride →</button><hr></div><button id="enterRide">Enter game →</button>
-<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Move mouse or swipe to look around · Home to recenter</footer>
+<div id="startPlaces" hidden><label>Start location<select id="destination"></select></label><button id="startPlace">Start free ride →</button></div><button id="enterRide">Enter game →</button>
+<footer>W / S · Ride & brake　 Space · Hard brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Move mouse or swipe to look around · Home to recenter</footer></div>
 </dialog>
 <output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
@@ -156,13 +188,13 @@ function vehicles(){
  return Array.from({length:13},(_,i)=>({baseSpeed:7+i%4,kind:i%5===0?1:i%3===1?2:0,s:32+(route?lengthM/14:120)*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
 }
 let cars=vehicles()
-$('view').onclick=()=>{
+function switchCamera(){
  cockpit=!cockpit
- $('view').textContent=cockpit?'Chase':'Cockpit'
+ globalThis.recenterRide?.()
 }
 let street, voices=[], hornNote, nextTalk=0
 function enableAudio(){
- if(!globalThis.AudioContext){$('sound').textContent='Unavailable';return false}
+ if(!globalThis.AudioContext){$('withAudio').checked=false;return false}
  if(!audio){
   audio=new AudioContext()
   motor=audio.createOscillator();motor.type='triangle'
@@ -189,13 +221,10 @@ function enableAudio(){
 }
 function soundMode(on){
  soundOn=on&&enableAudio()
- hornButton.disabled=!soundOn
- $('sound').textContent=soundOn?'Sound on':'Sound off'
  try{localStorage.setItem('galli-audio',JSON.stringify(soundOn))}catch{}
- $('sound').setAttribute('aria-pressed',String(soundOn))
  updateMotor()
 }
-$('sound').onclick=()=>soundMode(!soundOn)
+
 let lastMix=-1,step19=-1,pass19,level19,pan19
 function updateMotor(){
  if(soundOn&&!market&&(local20||mix21==='market')||market&&!market.error&&market.paused===!!(!paused&&soundOn&&!document.hidden))syncMarket()
@@ -266,10 +295,6 @@ function honk(){
  })
  hornNote={amp,tones,start}
 }
-const hornButton=$('horn')
-hornButton.onpointerdown=e=>{hornButton.setPointerCapture(e.pointerId);honk()}
-hornButton.onlostpointercapture=hornButton.onpointerup=hornButton.onpointercancel=endHorn
-hornButton.onclick=e=>{if(!e.detail&&!e.pointerType){honk();endHorn()}}
 const cones=Array.from({length:16},(_,i)=>[74+(route?lengthM/17:94)*i,[-.3,2,-2,0][i%4]])
 let roam=null
 const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8],[4.7,17,12,12],[4.3,26,12,6]]
@@ -338,7 +363,7 @@ $('garage').onclick=()=>{
  $('saveInfo').textContent=(persist()?'Delivery progress saved on this device.':'Device storage unavailable.')+' Lighting and weather use 3D. Changing routes ends Free Ride.'
  $('panel').showModal()
 }
-$('panel').onclose=()=>{paused=priorPause;resetTiming();keys={}}
+$('panel').onclose=()=>{paused=priorPause;resetTiming();hud()}
 $('apply').onclick=()=>{
  graphics=$('graphics').selectedIndex
  try{localStorage.setItem('galli-graphics',graphics)}catch{}
@@ -451,10 +476,11 @@ function walkMode(tour){
    roam={u:0,z:0,angle:0,distance:0}
   }else roam=parked?{...parked,distance:0}:globalThis.makeWalk()
  }
+ globalThis.recenterRide?.()
  keys={};auto=riding=false;v=lean=0
  $('walk16').textContent=walking?'Return · E':'Walk · E'
  $('tour16').hidden=walking
- for(const id of ['explore','mode','view','horn','garage','cruise'])$(id).hidden=walking
+ for(const id of ['explore','garage','cruise'])$(id).hidden=walking
  $('gas').textContent=walking?'W Walk':'W Ride'
  $('reverse16').textContent=walking?'S Back':'S Brake'
  $('nav').style.display=festival?'none':''
@@ -549,6 +575,8 @@ function hud(){
  $('speed').textContent=Math.round(v*3.6)
  $('pause').textContent=paused?'Resume':'Menu'
  $('cruise').classList.toggle('lit',auto)
+ $('cruise').disabled=paused||!fuel||(!roam&&(done||at||!!stopType))
+ $('cruise').textContent=auto?'Stop cruise':'Cruise'
  $('stage').textContent=done?'DELIVERED / 3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
  $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
  $('tip').textContent=done?stops[route]+' → '+stops[route+1]:at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
@@ -561,7 +589,7 @@ function hud(){
  if(roam){
   $('stage').textContent='BUTWAL / FREE RIDE'
   $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
-  $('tip').textContent=!fuel?'Reserve fuel · F':roam.edge?'Road edge · steer away':'A / D turn · W ride · S brake'
+  $('tip').textContent=!fuel?'Reserve fuel · F':roam.edge?'Road edge · steer away':'A/D steer · W ride · S brake'
   $('action').hidden=true
   return
  }
@@ -579,7 +607,7 @@ function openMenu(first=false){
  $('startPlaces').hidden=walking||!globalThis.drawWorld||!globalThis.routeGeometry?.river
  paused=true;keys={};endHorn();updateMotor()
  $('withAudio').checked=first?readStore('galli-audio')!==false:soundOn
- $('enterRide').textContent=first&&!pos?'Enter game →':'Resume ride →'
+ $('enterRide').textContent=first&&!pos?'Start deliveries →':'Resume ride →'
  $('welcome').showModal()
 }
 function leaveMenu(){
@@ -755,15 +783,37 @@ onkeydown=e=>{
 if(key(e)==='e'&&!$('walk16').hidden){if(!e.repeat)walkMode(false);return}
 if(walking&&key(e)==='f'){if(!e.repeat)talk16();return}
 if(walking&&['h','c'].includes(key(e)))return
+if(key(e)==='c'&&(!globalThis.drawWorld||walking||e.repeat))return
 if(key(e)==='h'){if(!e.repeat)honk();return}
-keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&fuel>0&&$('service').hidden))({p:$('pause'),c:$('view'),f:$('service')})[key(e)]?.click()}
-onkeyup=e=>{keys[key(e)]=false;if(key(e)==='h')endHorn()}
+if(e.code==='Space'&&!walking&&!paused){
+ if(e.target?.matches?.('button:focus-visible'))return
+ e.preventDefault();keys.hard=true;return
+}
+keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&fuel>0&&$('service').hidden))({p:$('pause'),c:{click:switchCamera},f:$('service')})[key(e)]?.click()}
+onkeyup=e=>{if(e.code==="Space")keys.hard=false;keys[key(e)]=false;if(key(e)==='h')endHorn()}
 onblur=()=>{endHorn();keys={};if(riding)paused=true;updateMotor();hud()}
 for(const el of document.querySelectorAll('[data-k]')){
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[el.dataset.k]=true;el.classList.add('lit')}
- el.onlostpointercapture=()=>{keys[el.dataset.k]=false;el.classList.remove('lit')}
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{keys[el.dataset.k]=false;el.classList.remove('lit')}
 }
 const clamp=(z,a,b)=>Math.max(a,Math.min(b,z))
+// Fixed-step longitudinal dynamics. Speeds in m/s, acceleration in m/s².
+const jobDrive={throttle:0,pressure:0}
+function driveSpeed(state,dt,cap){
+ const [power,limit,brakes]=profiles[config[0]]
+ const wet=config[2]===1,braking=keys.s||keys.hard
+ if(braking)auto=false
+ if(!v&&!keys.w&&!auto){state.pressure=0;state.throttle=0}
+ const gas=!braking&&(keys.w||auto)
+ state.throttle+=(Number(!!gas)-state.throttle)*(1-Math.exp(-dt*(gas?6:18)))
+ state.pressure=braking?1-(1-state.pressure)*Math.exp(-dt*(keys.hard?34:12)):0
+ const max=limit*cap
+ const drag=.52+.004*v*v
+ const pull=power*.74*(wet?.87:1)*(1-.36*(v/max)**2)
+ const stopping=brakes*(keys.hard?.72:.49)*(wet?.72:1)*state.pressure
+ const accel=braking?-stopping-drag:state.throttle*pull-drag*Math.min(1,v*2)-(gas?0:.55)
+ return clamp(v+accel*dt,0,max)
+}
 function step(dt){
  if(paused)return
  if(walking){walkStep(dt);return}
@@ -777,9 +827,10 @@ function step(dt){
  if(!riding)return
  if(keys.s)auto=false
  const end=jobs[index][2]
- const [power,limit,brakes,response]=profiles[config[0]]
+ const response=profiles[config[0]][3]
  const wet=config[2]===1
- v=clamp(v+dt*(keys.s?-brakes*(wet ? .72:1):keys.w||auto?power*(wet ? .88:1):-3),0,limit)
+ // Scheduled job cruise retains its signal timing.
+ v=auto&&!keys.hard?Math.min(profiles[config[0]][1],v+dt*profiles[config[0]][0]*(wet?.88:1)):driveSpeed(jobDrive,dt,1)
  lean+=(Number(!!keys.d)-Number(!!keys.a)-lean)*Math.min(1,dt*response*(wet ? .8:1))
  x=clamp(x+lean*Math.min(v,5)*dt,-3,3)
  const before=pos
@@ -844,7 +895,7 @@ function bike(){
  box('#ffcb60',-35,-146,70,9);box('#29313c',-35,-137,70,4)
  c.textAlign='center';c.font='italic 900 17px Arial';c.fillText('GALLI',0,-110)
  poly(red,-35,-88,35,-88,22,-64,-22,-64)
- box(keys.s?'white':'#ffaf81',-21,-82,42,9);box('#981826',-18,-62,36,18)
+ box(keys.s||keys.hard?'white':'#ffaf81',-21,-82,42,9);box('#981826',-18,-62,36,18)
  c.fillStyle='white';c.font='bold 11px Arial';c.fillText('लु ०१',0,-49);c.restore()
 }
 function carBody(color){
@@ -1024,4 +1075,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="world.js?v=29"></script></html>
+</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="motion.js?v=31"></script><script src="world.js?v=31"></script></html>

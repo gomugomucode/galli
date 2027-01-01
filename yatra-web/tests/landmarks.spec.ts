@@ -84,7 +84,8 @@ test("mouse hover without clicking rotates, recenters and accepts touch", async 
   await expect(center).toBeVisible();
   await page.keyboard.press("Home");
   await expect(center).toBeHidden();
-  await page.click("#view");
+  await expect(page.locator("#view,#horn,#sound")).toHaveCount(0);
+  await page.keyboard.press("c");
   await page.keyboard.down("l");
   await expect(center).toBeVisible();
   await page.keyboard.up("l");
@@ -99,4 +100,55 @@ test("mouse hover without clicking rotates, recenters and accepts touch", async 
   await expect(center).toBeVisible();
   await center.click();
   await expect(center).toBeHidden();
+});
+
+test("hard braking overrides throttle and releases cleanly", async ({page}) => {
+  test.setTimeout(60000);
+  await page.goto("/ride/");
+  await page.click("#startPlace");
+  const speed = page.locator("#speed");
+  await page.keyboard.down("w");
+  await expect.poll(async () => Number(await speed.textContent())).toBeGreaterThan(12);
+  await page.keyboard.down("Space");
+  await expect(speed).toHaveText("0", {timeout:3500});
+  await page.keyboard.up("Space");
+  await expect.poll(async () => Number(await speed.textContent())).toBeGreaterThan(5);
+  await page.keyboard.up("w");
+  await page.keyboard.down("s");
+  await expect(speed).toHaveText("0");
+  await page.keyboard.up("s");
+});
+
+test("upper screen free look and ride controls", async ({page}) => {
+  test.setTimeout(60000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.setViewportSize({width: 1024,height: 720});
+  await page.goto("/ride/");
+  await page.click("#startPlace");
+  await page.mouse.move(340, 32);
+  await page.keyboard.press("Home");
+  await page.mouse.move(490, 24, {steps: 5});
+  await expect(page.locator("#centerView")).toBeVisible();
+  await page.click("#centerView");
+  await page.click("#extras summary");
+  await page.click("#walk16");
+  await expect(page.locator("#gas")).toHaveText("W Walk");
+  await page.click("#walk16");
+  await expect(page.locator("#gas")).toHaveText("W Ride");
+  await page.click("#storyBtn");
+  await page.click("#bookClose");
+  await page.click("#tour16");
+  await expect(page.locator("#walk16")).toContainText("Return");
+  await page.click("#walk16");
+  await page.click("#extras summary");
+  await page.click("#pause");
+  await page.click("#enterRide");
+  await page.click("#cruise");
+  await expect(page.locator("#cruise")).toHaveText("Stop cruise");
+  await page.click("#cruise");
+  await expect(page.locator("#cruise")).toHaveText("Cruise");
+  await page.click("#nav");
+  for (const id of ["plusAtlas","minusAtlas","locateAtlas","fitAtlas","closeAtlas"]) await page.click("#"+id);
+  expect(errors).toEqual([]);
 });
