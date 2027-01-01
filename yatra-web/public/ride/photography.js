@@ -35,8 +35,13 @@ function butwalPhotos(T,facades,pavement){
   yard.map.repeat.set(3,8);yard.color.setHex(0xeee6dc);yard.needsUpdate=true
   school.map=map;school.needsUpdate=true
  })
+ const busFace=new T.MeshLambertMaterial({color:0x273842})
  loader.load('avenue.webp',photo=>{
-  const road=sample(photo.image,1000,697,207,196,true)
+  // Front of the red city bus, and unobstructed asphalt below the cars.
+  busFace.map=sample(photo.image,873,324,59,66)
+  busFace.emissiveMap=busFace.map;busFace.emissive.setHex(0xffffff);busFace.emissiveIntensity=.55
+  busFace.color.setHex(0xffffff);busFace.needsUpdate=true
+  const road=sample(photo.image,1002,706,197,186,true)
   const grit=sample(photo.image,595,606,48,70,true)
   pavement.onBeforeCompile=shader=>{
    shader.uniforms.roadPhoto={value:road}
@@ -44,15 +49,18 @@ function butwalPhotos(T,facades,pavement){
    shader.vertexShader='varying vec3 streetCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreetCoord=position;')
    shader.fragmentShader='varying vec3 streetCoord; uniform sampler2D roadPhoto,kerbPhoto;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec2 p=streetCoord.xz;
-    vec3 wear=texture2D(roadPhoto,p*.21).rgb;
+    vec3 wear=texture2D(roadPhoto,p*.127).rgb;
     vec3 dirt=texture2D(kerbPhoto,p*.46).rgb;
     float shoulder=smoothstep(.76,.99,abs(vUv.x*2.-1.)+.11*wear.r);
-    diffuseColor.rgb=mix(diffuseColor.rgb,wear,.34);
+    float lane=abs(vUv.x-.5);
+    float tracks=1.-smoothstep(.015,.09,abs(abs(lane-.235)-.102));
+    float patches=texture2D(roadPhoto,p*.036+wear.r*.12).r;
+    diffuseColor.rgb=mix(diffuseColor.rgb,wear*.81,.56)*(0.91+patches*.32-tracks*.14);
     diffuseColor.rgb=mix(diffuseColor.rgb,dirt*1.35,.53*shoulder);
    `)
   }
   pavement.defines={...pavement.defines,USE_UV:''}
   pavement.needsUpdate=true;photo.dispose()
  })
- return {school,yard,ridge,ready}
+ return {school,yard,ridge,ready,busFace}
 }

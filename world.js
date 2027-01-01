@@ -116,7 +116,7 @@
     pavement[slot]=t;pavement.needsUpdate=true
    },undefined,()=>console.warn('Asphalt fallback',kind))
   }
-  pavement.normalScale.set(.48,.48)
+  pavement.normalScale.set(.16,.16)
  }else ribbon(-4,4,0,new T.MeshLambertMaterial({map:asphalt}))
  for(const [a,b] of [[-7,-4],[4,7]]){
   if(pilot)ribbon(a,b,.055,walk,-20,524)
@@ -969,6 +969,33 @@
   mesh(g,new T.CylinderGeometry(.127,.174,.12,14),0xffffff,0,.45,0)
   part(g,black,0,.03,0,.62,.06,.62);return g
  })
+ // Share three batched rider models across the two directions of the avenue.
+ const commuters=[]
+ if(pilot)for(const coat of [0x843730,0x234c68,0x976526]){
+  const bike=group(city)
+  for(const z of [-.63,.63]){
+   pipe(bike,black,.296,[-.082,.29,z],[.082,.29,z])
+   pipe(bike,metal,.17,[-.09,.29,z],[.09,.29,z])
+  }
+  for(const d of [-1,1]){
+   pipe(bike,metal,.033,[d*.11,.29,-.63],[d*.11,1,-.42])
+   pipe(bike,coat,.078,[d*.18,1.28,-.05],[d*.32,.99,-.45])
+   pipe(bike,black,.097,[d*.2,.76,.13],[d*.23,.56,-.21])
+   pipe(bike,black,.075,[d*.23,.56,-.21],[d*.23,.29,.06])
+   pipe(bike,metal,.015,[d*.32,1,-.45],[d*.4,1.19,-.47])
+   part(bike,black,d*.4,1.19,-.47,.12,.08,.055)
+  }
+  part(bike,coat,0,.58,-.06,.38,.39,.92)
+  part(bike,black,0,.76,.29,.41,.14,.88)
+  part(bike,red,0,.73,.77,.27,.105,.055)
+  part(bike,0xfff4c9,0,.87,-.59,.26,.19,.09)
+  part(bike,coat,0,1.1,.04,.24,.37,.18,sphere).rotation.x=-.21
+  part(bike,black,0,1.57,-.06,.166,.19,.18,sphere)
+  part(bike,0x455966,0,1.58,-.19,.15,.093,.075,sphere)
+  batchStatic(bike)
+  bike.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  commuters.push(bike,bike.clone(),bike.clone(),bike.clone())
+ }
  const traffic=cars.map(car=>{
   const g=group(city)
   if(car.kind){
@@ -981,6 +1008,21 @@
     part(g,red,d*W*.37,.74,L*.503,.17,.29,.04)
     for(const a of [-1,1])if(bus||a>0)pipe(g,black,.34,[d*W*.4,.34,a*L*.31],[d*W*.52,.34,a*L*.31])
    }
+   if(bus&&references){
+    mesh(g,new T.PlaneGeometry(W*.98,1.76),references.busFace,0,1.18,-L/2-.025).rotation.y=Math.PI
+   }
+   if(bus){
+    part(g,0x9c2720,0,.44,-L/2-.04,W,.16,.06)
+    part(g,metal,0,1.98,-L/2-.04,W,.075,.09)
+    part(g,black,0,.75,-L/2-.04,.85,.18,.03)
+    part(g,0xf1cb67,0,.45,-L/2-.08,.42,.115,.02)
+   }
+   for(const d of [-1,1]){
+    part(g,bus?0xb72b20:amber,d*W*.5,.94,0,.04,.16,L)
+    part(g,black,d*(W*.5+.08),1.65,-L*.46,.16,.28,.12)
+    part(g,0xffefc7,d*W*.36,.58,-L/2-.045,.27,.13,.04)
+   }
+   part(g,metal,0,.34,L*.5,W,.11,.12)
    if(!bus)pipe(g,black,.31,[-.1,.31,-1],[.1,.31,-1])
    const board=texture(256,64,p=>{p.fillStyle='#173535';p.fillRect(0,0,256,64);p.fillStyle='#fff4ce';p.font='bold 38px sans-serif';p.textAlign='center';p.fillText(bus?'बुटवल बस':'टेम्पो',128,46)})
    mesh(g,new T.PlaneGeometry(W*.79,.4),new T.MeshBasicMaterial({map:board}),0,1.56,L*.5+.02)
@@ -990,6 +1032,10 @@
   part(g,0x273f51,0,1.22,0,1.62,.54,2.28)
   part(g,car.color,0,1.51,0,1.68,.09,2.35)
   for(const d of [-1,1]){
+   part(g,0xfff2cf,d*.63,.83,-1.86,.44,.16,.055)
+   part(g,car.color,d*.81,1.23,.05,.065,.53,.085)
+   part(g,black,d*.93,1.15,-.93,.23,.12,.13)
+   part(g,metal,d*.94,.35,1.15,.4,.055,.4,new T.CylinderGeometry(.5,.5,1,12)).rotation.z=Math.PI/2
    part(g,red,d*.66,.84,1.86,.41,.18,.04)
    for(const z of [-1.15,1.15])pipe(g,black,.34,[d*.7,.35,z],[d*.94,.35,z])
   }
@@ -1160,7 +1206,7 @@
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.normalBias=.024;sun.shadow.bias=-.00018
  city.add(sun.target)
- city.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+ city.traverse(o=>{if(o.isMesh){o.castShadow=o!==streets&&o.material!==pavement;o.receiveShadow=true}})
  const steel=new T.MeshStandardMaterial({color:0xced2da,metalness:.46,roughness:.24})
  for(const side of [-1,1]){
   const coil=[]
@@ -1627,10 +1673,16 @@
   for(const [section,obj] of chunks)obj.visible=section*90<z+(lite?135:205)&&(section+1)*90>z-(roam?205:62)
   for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+(lite?140:204)
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
+  commuters.forEach((g,i)=>{
+   const dir=i%2?-1:1
+   const p=roam&&globalThis.cityGuide?.along(12+i*91+dir*walkTime*9.6,-dir*(.57+.11*Math.sin(walkTime+i)))
+   g.visible=!!p&&Math.hypot(p.u-roam.u,p.z-z)<105
+   if(g.visible){g.position.set(p.u,.07,-p.z);g.rotation.y=p.angle+(dir<0?Math.PI:0)}
+  })
   traffic.forEach((g,i)=>{
    if(roam&&globalThis.cityGuide){
-    const dir=i%3===1?-1:1
-    const p=cityGuide.along(32+i*96+dir*walkTime*7.8,-dir*1.64)
+    const dir=i%3===1||i===0?-1:1
+    const p=cityGuide.along(48+i*96+dir*walkTime*7.8,-dir*2.16)
     g.visible=!!p&&Math.hypot(p.u-roam.u,p.z-z)<145
     if(g.visible){g.position.set(p.u,.07,-p.z);g.rotation.y=p.angle+(dir<0?Math.PI:0)}
     return

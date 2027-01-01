@@ -11,11 +11,14 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
   ;[[left,top],[right,end],[left,bottom],[right,base]].forEach(([x,y],i)=>uv.setXY(i,x/2048,1-(320+y)/1536))
   return geo
  }
- const shopsPhoto=[bay(112,312,310,291,446,416),bay(788,880,263,252,355,347),bay(936,1043,245,229,332,320),bay(1085,1157,223,211,312,298),bay(1215,1285,202,195,284,280)]
- const flatsPhoto=[bay(755,922,157,147,253,236),bay(938,1084,136,130,231,214),bay(1103,1213,124,123,211,203),bay(1255,1334,121,112,199,196)]
+ const shopsPhoto=[bay(612,749,284,265,378,365),bay(1294,1385,205,193,276,260),bay(1560,1645,179,169,243,234),bay(112,312,310,291,446,416),bay(788,880,263,252,355,347),bay(936,1043,245,229,332,320),bay(1085,1157,223,211,312,298),bay(1215,1285,202,195,284,280)]
+ const flatsPhoto=[bay(1098,1181,25,32,123,115),bay(1266,1330,40,24,121,116),bay(1530,1610,-76,-67,76,67),bay(755,922,157,147,253,236),bay(938,1084,136,130,231,214),bay(1103,1213,124,123,211,203),bay(1255,1334,121,112,199,196)]
  const roofs=new T.MeshLambertMaterial({color:0x948675,side:T.DoubleSide})
  const shade=new T.MeshBasicMaterial({color:0x503723,transparent:true,opacity:.21,depthWrite:false})
  const tank=new T.CylinderGeometry(.57,.54,1.24,10)
+ const fascia=new T.PlaneGeometry(1,1)
+ const signUV=fascia.attributes.uv
+ signUV.setY(2,.7);signUV.setY(3,.7)
  const boards=['ट्राफिक चोक','मिलनचोक','महेन्द्र चोक','कालिका मन्दिर','दुर्गा मन्दिर']
  function build(k,rows){
   const g=group(city)
@@ -40,14 +43,23 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
     for(let j=0;j<count;j++){
      const a=(j-(count-1)/2)*L/count
      const variant=id+i+j,span=L/count
-     if(variant%3){
-      mesh(face,shopsPhoto[variant%5],retail,a,1.55,.09).scale.set(span-.08,3.08,1)
+     if(variant%6){
+      // Projecting fascia and a recessed shop window under each canopy.
+      part(face,iron,a,2.87,.24,span-.04,.58,.29)
+      mesh(face,fascia,shops[variant%5],a,2.87,.395).scale.set(span-.12,.54,1)
+      part(face,iron,a+span*.32,1.18,.16,.05,2.28,.1)
+      mesh(face,shopsPhoto[(id*3+i+j)%shopsPhoto.length],retail,a,1.55,.09).scale.set(span-.08,3.08,1)
       part(face,[0x37554d,0x993b2d,0x294c62,0xb99558][variant%4],a,2.32,.62,span,.09,1.24).rotation.x=.15
       part(face,cement,a-span/2,1.55,.12,.16,3.1,.25)
       part(face,0x726960,a,.12,.35,span,.21,.7)
      }else mesh(face,fronts[variant%12],fronts.mat,a,1.54,.06).scale.set(span-.1,3,1)
-     if(id%4!==0)for(let level=1;level<floors;level++){
-      mesh(face,flatsPhoto[(id+i+level%2)%4],retail,a,level*3.2+1.6,.065).scale.set(span,3.2,1)
+     for(let level=1;level<floors;level++){
+      mesh(face,flatsPhoto[(id+i+Math.floor(j/2))%flatsPhoto.length],retail,a,level*3.2+1.6,.065).scale.set(span,3.2,1)
+      if(variant%3===1){
+       part(face,cement,a,level*3.2+2.96,.36,span,.13,.72)
+       part(face,iron,a,level*3.2+1.11,.34,span,.07,.08)
+       for(const d of [-1,1])part(face,cement,a+d*(span/2-.08),level*3.2+1.6,.16,.16,3.2,.32)
+      }
       if(level>1)part(face,cement,a,level*3.2,.19,span,.14,.42)
      }
     }
