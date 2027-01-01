@@ -244,7 +244,7 @@
   function visit(i){
    if(walking||!globalThis.drawWorld)return
    if(!roam)toggleRide()
-   globalThis.cityGuide?.clear();Object.assign(roam,choices[i].point,{lift:0,slip:0,viewpoint:choices[i].name,school:!!choices[i].point.school,arrival:performance.now()})
+   resetView();globalThis.cityGuide?.clear();Object.assign(roam,choices[i].point,{lift:0,slip:0,viewpoint:choices[i].name,school:!!choices[i].point.school,arrival:performance.now()})
    v=lean=0;keys={};auto=riding=paused=mapPaused=false
    $('south').textContent=choices[i].name
    if(atlasDialog.open)atlasDialog.close()
@@ -290,6 +290,7 @@
   return state
  }
  function toggleRide(){
+  resetView()
   globalThis.cityGuide?.clear()
   roam=roam?null:freeRide()
   if(pilot)streets.material=pavement;streets.visible=!!roam;v=lean=0;paused=auto=riding=false;keys={}
@@ -1494,16 +1495,78 @@
   }
  }
  let gaze=null,lookX=0,lookY=0
+ const center=$('centerView')
+ function resetView(){
+  gaze=null;lookX=lookY=0;center.hidden=true
+ }
+ center.onclick=resetView
+ window.addEventListener('keydown',e=>{
+  if(e.key==='Home'&&!paused&&!canvas.hidden){e.preventDefault();resetView()}
+ })
+ function rotateView(x,y){
+  lookX=(lookX+x)%(Math.PI*2)
+  lookY=clamp(lookY+y,cockpit||walking?-.98:-.18,1.06)
+  center.hidden=false
+  if(roam)roam.arrival=-Infinity
+ }
  canvas.onpointerdown=e=>{
-  if(!cockpit||paused)return
-  canvas.setPointerCapture(e.pointerId);gaze=[e.clientX,e.clientY]
+  if(paused||gaze||e.button!==0)return
+  canvas.setPointerCapture(e.pointerId)
+  gaze={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
  canvas.onpointermove=e=>{
-  if(!gaze)return
-  lookX=clamp((e.clientX-gaze[0])*.006,-1.38,1.38)
-  lookY=clamp((e.clientY-gaze[1])*.004,-.42,.55)
+  if(gaze?.id!==e.pointerId||paused)return
+  const sensitivity=Math.PI/Math.max(260,canvas.clientWidth*.56)
+  rotateView((e.clientX-gaze.x)*sensitivity,(e.clientY-gaze.y)*.005)
+  gaze.x=e.clientX;gaze.y=e.clientY
  }
- canvas.onlostpointercapture=()=>gaze=null
+ canvas.onlostpointercapture=e=>{if(gaze?.id===e.pointerId)gaze=null}
+ canvas.ondblclick=resetView
+ function freeLook(firstPerson,dt,origin){
+  if(paused)gaze=null
+  else{
+   const dx=Number(!!keys.l)-Number(!!keys.j),dy=Number(!!keys.k)-Number(!!keys.i)
+   if(dx||dy)rotateView(dx*dt*2.4,dy*dt*1.5)
+  }
+  if(firstPerson){
+   cam.rotation.reorder('YXZ')
+   cam.rotation.y-=lookX
+   cam.rotation.x=clamp(cam.rotation.x-lookY,-1.48,1.48)
+   return
+  }
+  if(lookX||lookY){
+   const pivot=origin.clone().setY(1.23)
+   const orbit=new T.Spherical().setFromVector3(cam.position.clone().sub(pivot))
+   orbit.theta-=lookX
+   orbit.phi=clamp(orbit.phi-lookY,.18,Math.PI/2-.025)
+   cam.position.setFromSpherical(orbit).add(pivot)
+   cam.lookAt(pivot)
+  }
+  // Shorten the chase arm before it passes through a nearby mapped wall.
+  if(!cityData)return
+  const x=origin.x,y=-origin.z,dx=cam.position.x-x,dy=-cam.position.z-y
+  let fraction=1
+  const test=ring=>{
+   for(let i=0;i<ring.length;i++){
+    const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length]
+    const det=dx*(d-b)-dy*(c-a)
+    if(Math.abs(det)<1e-7)continue
+    const t=((a-x)*(d-b)-(b-y)*(c-a))/det
+    const s=((a-x)*dy-(b-y)*dx)/det
+    if(t>0&&t<fraction&&s>=0&&s<=1)fraction=t
+   }
+  }
+  const tx=Math.floor(x/100),ty=Math.floor(y/100)
+  for(let i=tx-1;i<=tx+1;i++)for(let j=ty-1;j<=ty+1;j++)
+   for(const [,,ring] of cityData.tiles[i+','+j]||[]){
+    if(Math.abs(ring[0][0]-x)<60&&Math.abs(ring[0][1]-y)<60)test(ring)
+   }
+  if(fraction<1){
+   const t=Math.max(.03,fraction-.22)
+   cam.position.set(x+dx*t,cam.position.y+1.3*(1-t),-y-dy*t)
+   cam.lookAt(x-dx*.45,1.1,-y+dy*.45)
+  }
+ }
  function draw(){
   const nextLite=typeof useLite==='function'&&useLite()
   if(lite!==nextLite){lite=nextLite;width=0;quality=1;renderer.shadowMap.enabled=!lite;elapsed=samples=0}
@@ -1518,7 +1581,7 @@
   streets.visible=!!roam
   const origin=roam?new V(roam.u,.07,-z):at(pos,x)
   if(globalThis.cityWalking?.festival()){
-   fair??=buildFair();eyes(origin,roam.angle);renderer.render(fair,cam);return
+   fair??=buildFair();eyes(origin,roam.angle);freeLook(true,dt,origin);renderer.render(fair,cam);return
   }
   globalThis.cityGuide?.update()
   cityLayer?.(origin.x,z,lite,!!roam)
@@ -1675,12 +1738,16 @@
    cam.position.copy(origin).add(new V(0,[1.48,1.62,1.33][model]+bounce*.48,[.17,.14,.065][model]).applyAxisAngle(new V(0,1,0),angle))
    cam.rotation.set(-[.34,.32,.38][model]+pitch*.45,angle-lean*.1,-lean*.135,'YXZ')
   }
-  if(!cockpit||paused)gaze=null
-  if(!gaze){lookX*=Math.exp(-dt*10);lookY*=Math.exp(-dt*10)}
-  if(cockpit){cam.rotation.reorder('YXZ');cam.rotation.y-=lookX;cam.rotation.x-=lookY}
   if(globalThis.cityWalking?.active()){
    eyes(origin,angle);moto.visible=hd.visible=car.visible=shade.visible=gauge.visible=false
    $('dial').style.visibility=''
+  }
+  freeLook(cockpit||walking,dt,origin)
+  // Lift above the fort perimeter when stopped at the entrance.
+  if(roam&&!walking&&!cockpit&&!lookX&&!lookY&&Math.abs(v)<4&&Math.hypot(roam.u-645,roam.z+411)<12){
+   const blend=1-Math.max(Math.abs(v)/4,Math.hypot(roam.u-645,roam.z+411)/12)
+   cam.position.y+=blend*10
+   cam.lookAt(origin.clone().lerp(new V(629,3,397),blend*.7).setY(1.7))
   }
   const view=roam?.viewpoint
   if(view&&!walking&&!cockpit&&roam.distance<3&&performance.now()<roam.arrival+4600&&
@@ -1702,6 +1769,7 @@
   renderer.render(city,cam)
  }
  function show(active){
+  resetView()
   $('startPlaces').hidden=!active||!cells
   if(!active)$('dial').style.visibility=''
   if(!active&&roam){globalThis.cityGuide?.clear();toggleRide()}

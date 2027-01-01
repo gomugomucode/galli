@@ -49,7 +49,7 @@ function createGuide(rows,choices,visit){
  }
  const point=s=>({x:s.point.u,y:s.point.z})
  const here=()=>roam?{x:roam.u,y:roam.z}:{x:west(pos),y:globalThis.guideSouth(pos)}
- let target,line=[],last
+ let target,line=[],last,locationSample
  const list=$('nearby'),search=$('findPlace')
  function refresh(){
   const p=here(),filter=search.value.trim().toLowerCase()
@@ -75,13 +75,27 @@ function createGuide(rows,choices,visit){
  function clear(){target=null;line=[];$('directions').hidden=true}
  $('endGuide').onclick=clear
  function update(){
+  if(roam&&!festival){
+   const pos=here()
+   if(!locationSample||distance(pos,locationSample)>4){
+    locationSample=pos
+    const closest=choices.reduce((a,b)=>distance(point(a),pos)<distance(point(b),pos)?a:b)
+    $('south').textContent=distance(point(closest),pos)<65?closest.name:'Butwal'
+   }
+  }else locationSample=null
   if(!target)return
   if(!roam||festival){clear();return}
   const p=here()
-  if(last&&distance(last,p)<2)return
+  if(last&&distance(last,p)<(distance(p,point(target))>14?2:.3))return
   last=p
   line=path(p,point(target))
   const d=line.reduce((sum,n,i)=>i?sum+distance(n,line[i-1]):0,0)
+  if(distance(p,point(target))<12){
+   $('south').textContent=target.name
+   $('directions').hidden=false
+   $('routeHint').textContent=target.name+' · Arrived'
+   return
+  }
   $('directions').hidden=false
   $('routeHint').textContent=target.name+' · '+(!line.length?'Off route':d<12?'Arrived':Math.round(d)+' m')
  }

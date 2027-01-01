@@ -70,3 +70,32 @@ test("start a 3D ride and change landmarks from the map", async ({ page }) => {
   await expect(page.locator("#north")).toHaveText("Traffic Chowk");
   expect(errors).toEqual([]);
 });
+
+test("free look persists, recenters and accepts touch", async ({page}) => {
+  test.setTimeout(60000);
+  await page.goto("/ride/");
+  await page.click("#startPlace");
+  const center = page.locator("#centerView");
+  await page.mouse.move(500, 330);
+  await page.mouse.down();
+  await page.mouse.move(800, 400, {steps: 5});
+  await page.mouse.up();
+  await expect(center).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(center).toBeHidden();
+  await page.click("#view");
+  await page.keyboard.down("l");
+  await expect(center).toBeVisible();
+  await page.keyboard.up("l");
+  await center.click();
+  await expect(center).toBeHidden();
+  await page.setViewportSize({width:390,height:844});
+  const client = await page.context().newCDPSession(page);
+  await client.send("Emulation.setTouchEmulationEnabled",{enabled:true});
+  for (const type of ["touchStart","touchMove","touchEnd"] as const) {
+    await client.send("Input.dispatchTouchEvent", {type,touchPoints:type==="touchEnd"?[]:[{x:type==="touchStart"?120:270,y:460}]});
+  }
+  await expect(center).toBeVisible();
+  await center.click();
+  await expect(center).toBeHidden();
+});
