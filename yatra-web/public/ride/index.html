@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GALLI • Butwal Dispatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102523;color:#fff;font:600 15px system-ui;user-select:none;overflow:hidden}
+canvas{width:100%;height:100%;position:absolute}
+header,footer,#job,#nav{position:absolute;display:flex;align-items:center;gap:10px}
+header{inset:0 0 auto;padding:18px 3%;background:linear-gradient(#0c2429c9,transparent)}
+b{font:italic 1000 34px Arial;letter-spacing:-2px}b:before{content:'// ';color:#e4ff60}
+small{font:800 11px monospace;letter-spacing:1.4px;color:#e3ff69}
+button,#cash,#nav,#job{background:#102227ee;color:white;border:1px solid #ffffff36;border-radius:14px;box-shadow:0 4px 18px #10222729;padding:13px 17px}
+button{font:bold 14px system-ui;cursor:pointer;touch-action:none}
+button:active,.lit,#action{background:#e0fc61;color:#152428}
+#cash{margin-left:auto;color:#e0fc61}
+#job{top:86px;left:3%;flex-direction:column;align-items:start;gap:6px}
+#nav{right:3%;top:86px;padding:8px;flex-direction:column;font-size:11px}
+#map{width:116px;height:174px;position:static}
+h2{font-size:21px;margin:0}#tip{font-size:13px;color:#d1dfe2}
+#action{width:100%}footer{bottom:24px;left:3%;right:3%;justify-content:space-between}
+footer button{height:60px;min-width:60px;font-size:18px}#gas{background:#deff60;color:#142323}
+#gas.lit{background:#fff}#dial{text-align:center;text-shadow:0 2px 5px black}
+#speed{font:italic 900 38px Arial}a{color:white;position:absolute;bottom:3px;right:3%;font-size:10px;background:#13262aa6}
+@media(max-width:650px),(max-height:550px){header{padding:8px 3%;gap:5px}header small{display:none}button,#cash,#job{padding:9px;font-size:12px}#job,#nav{top:62px}#nav{padding:4px}#map{width:78px;height:119px}h2{font-size:16px}#tip{font-size:11px}footer{bottom:18px;gap:3px}footer button{min-width:40px;height:46px}#speed{font-size:24px}#job{max-width:66%}}
+@media(max-height:420px){#job{gap:2px}#map{height:90px}}
+aside{position:absolute;right:3%;bottom:100px;display:flex;gap:5px}
+aside button{padding:9px;font-size:12px}
+@media(max-width:650px){aside{bottom:75px}}
+@media(max-height:460px){aside{left:3%;right:auto;bottom:70px}}
+#panel{max-height:92dvh;overflow:auto}#panel details{font-size:13px}#panel details button{margin:6px 0}#run20{position:absolute;bottom:126px;left:3%;background:#102730eb;padding:6px;font-size:12px;color:white;pointer-events:none}
+dialog{background:#122730;color:white;border:1px solid #486066;border-radius:20px;width:min(92vw,410px);padding:22px}dialog::backdrop{background:#08141cc2}
+dialog label{display:flex;align-items:center;justify-content:space-between;margin:13px 0;font-size:13px}
+select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid #63747a;border-radius:8px}
+#apply{background:#deff60;color:#142323;width:100%;margin-top:12px}
+#saveInfo{font-size:12px;color:#c3dae0}
+@media(max-width:450px){header b{font-size:20px}header button,#cash{padding:8px 5px;font-size:11px}aside button{padding:7px}}
+#welcome{padding:clamp(20px,5vw,36px);background:linear-gradient(145deg,#193c40,#091c22 80%);border-color:#ffffff32;box-shadow:0 18px 70px #001a21aa}
+#welcome[open]{animation:arrive .28s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+#welcome::backdrop{background:linear-gradient(110deg,#031d24bc,#031d2466)}
+#welcome h1{font:italic 1000 clamp(42px,10vw,68px) Arial;letter-spacing:-4px;margin:18px 0 0}
+#welcome h1:before{content:'// ';color:#deff60}
+#welcome p{font-size:19px;line-height:1.35;margin:12px 0 24px}
+#welcome label{justify-content:start;gap:9px;color:#d3e5e6}
+#welcome input{accent-color:#deff60;width:18px;height:18px}
+#enterRide{width:100%;color:#122730;background:#deff60}
+#dismiss{position:absolute;right:12px;top:12px;padding:6px 11px;font-size:18px}
+#welcome footer{position:static;margin-top:14px;font-size:11px;color:#aac2c5;transform:none}
+@media(max-height:480px){#welcome h1{font-size:32px;margin:4px 0}#welcome p{font-size:15px;margin:6px 0}}
+#atlasDialog{width:min(94vw,690px);padding:16px;max-height:96dvh}
+#routeSheet{position:static;display:block;height:clamp(160px,calc(94dvh - 205px),610px);border-radius:12px;touch-action:none;cursor:grab;margin:10px 0}
+#closeAtlas{float:right;font-size:20px;padding:6px 13px}
+#routeTitle{font-size:clamp(14px,4vw,21px)}
+#routeInfo,#mapKey{font-size:12px;color:#b5cbd1;margin-top:5px}
+#mapTools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#mapTools button{padding:9px 11px}
+#nav{gap:4px}#nav small{font-size:10px}
+#gl{touch-action:none}
+#storyBtn{font-size:12px;color:#deff60;padding:6px 9px}
+#storyBook{max-height:92dvh;overflow:auto;width:min(460px,94vw)}
+#bookClose{float:right;padding:5px 11px;font-size:21px}
+#subject{margin:18px 0;color:#f0e5c8}
+#storyBook p{line-height:1.55;font-weight:500}
+#storyNP{font-size:18px}#storyEN,#unlockHint{color:#bfd3d7}
+.storyRow{display:flex;gap:8px;margin-top:12px}
+.storyRow button{flex:1;padding:10px 5px}
+.storyRow button:disabled{opacity:.48}
+#question{border-top:1px solid #ffffff38;padding-top:12px}
+#result{color:#deff60;margin:10px 0}#unlockHint{font-size:13px}
+@media(max-height:530px){#job{max-height:calc(100dvh - 190px);overflow:auto;display:block}#job button{margin:3px}}
+#job button:not(#action){font-size:12px;padding:6px 9px}
+#job{max-height:calc(100dvh - 235px);overflow:auto}
+#marketCredit{position:absolute;bottom:3px;left:2%;max-width:65%;z-index:6;max-height:48vh;overflow:auto;font-size:11px;background:#102730de;padding:9px;border-radius:9px}
+#marketCredit:not([open]){padding:2px 6px;line-height:14px}#marketCredit a{position:static;color:#deff60}
+#talk16,#bye16{background:#deff60;color:#13292f}
+#localTitle{margin-top:12px}#localNepali{font-size:19px}#reply16{color:#deff60}
+@media(max-height:480px){#job{max-height:calc(100dvh - 160px)}}
+</style>
+<canvas id="gl" hidden></canvas><canvas id="city"></canvas>
+<header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
+<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></section>
+<dialog id="storyBook" aria-labelledby="subject">
+<button id="bookClose" aria-label="Close stories">×</button><small id="chapter"></small>
+<h2 id="subject"></h2><p id="storyNP" lang="ne"></p><p id="storyEN"></p>
+<div id="question"></div><div class="storyRow"><button id="answer0"></button><button id="answer1"></button></div>
+<div id="result" role="status"></div><div id="unlockHint"></div>
+<div class="storyRow"><button id="prevStory">← Previous</button><button id="nextStory">Next →</button></div></dialog>
+<button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
+<dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
+<canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
+<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
+<div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
+<aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
+<footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
+<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
+<details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p><span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>Pedestrians · <a href="https://tevy.dev/models/casual-walker" target="_blank" rel="noopener">Casual Walker</a> and <a href="https://tevy.dev/models/hiker" target="_blank" rel="noopener">Hiker</a> by tevy · CC0. Market galli outlines © OpenStreetMap contributors, ODbL. Estimated heights. Optional audio · 14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
+<dialog id="chat16"><small>BUTWAL / नमस्ते</small><h2 id="localTitle"></h2><p lang="ne" id="localNepali"></p><p id="localEnglish"></p><div class="storyRow"><button id="choice160"></button><button id="choice161"></button></div><p id="reply16" role="status"></p><button id="voice17" hidden>सुन्नुहोस् · Listen</button>
+<a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
+<dialog id="welcome" aria-labelledby="brand">
+<button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
+<h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
+<label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
+<button id="enterRide">Enter game →</button>
+<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories</footer>
+</dialog>
+<output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
+<label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
+<label>Vehicle<select id="vehicle"><option>Street cruiser</option><option>Trail bike</option><option>Sport bike</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
+<label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
+<label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
+<label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
+<label>Graphics<select id="graphics"><option>Auto</option><option>Lite · lower load</option><option>HD · detailed bikes</option></select></label><details hidden id="field22"><summary>Building survey · local only</summary>
+<p>Choose a mapped building. Crop a straight-on photo of its longest wall to the wall edges. Avoid faces and plates.</p>
+<label>Building<select style="max-width:65%" id="place22"></select></label>
+<p id="info22"></p>
+<label>Height in metres<input id="height22" style="width:90px" type="number" min="2" max="150" step="0.01"></label>
+<label>Wall photo<input id="photo22" type="file" accept="image/jpeg,image/png,image/webp" style="max-width:60%"></label>
+<button id="save22">Apply locally</button> <button id="reset22">Reset building</button><p id="saved22" role="status"></p></details>
+<details><summary>Street recording & performance</summary>
+<p id="people20"></p><label>Street sound<select id="mix21"><option value="street">Game sounds</option><option value="market">Kathmandu recording</option></select></label><label>Local ambience<input style="max-width:60%" type="file" id="local20" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/webm"></label>
+<small id="source20">Generated traffic and footsteps. Selected files stay on this device for this session.</small>
+<button id="keep22">Save audio on device</button><button id="restore20">Clear file & reset sound</button>
+<p id="result20">Ride or walk for 15 seconds to measure rendered frames.</p>
+<button id="copy22">Copy result</button><button id="test20">Start 15 s test</button></details><div id="saveInfo"></div><button id="apply">Apply & ride</button></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script>
+const $=id=>document.getElementById(id), c=$('city').getContext('2d'),m=$('map').getContext('2d')
+// Southbound OSRM trace, longitude and latitude offsets in microdegrees from 83.46 E, 27.68 N.
+const routeId=Number(new URLSearchParams(globalThis.location?.search).get('ride'))||0
+const route=[1,2].includes(routeId)?routeId:0
+const stops=['Traffic Chowk','Milanchowk','Manigram','Bhairahawa']
+const extra=[[[5043,5616],[5040,5552],[5021,4865],[4940,-457],[4841,-6795],[4810,-10850],[4824,-11458],[4848,-11938],[4858,-12009],[4874,-12177],[4901,-12440],[4929,-12594],[5060,-13507],[5123,-13962],[5172,-14417],[5206,-14823],[5209,-14921],[5194,-15288],[5195,-15615],[5187,-15945],[5190,-16225],[5192,-16318],[5201,-16385],[5217,-16536],[5288,-16881],[5371,-17220],[5479,-17598],[5521,-17785],[5558,-17923],[5618,-18169],[5686,-18452],[5746,-18792],[5750,-18822],[5754,-18850],[5798,-19105],[5897,-19800],[5996,-20364],[6041,-20601],[6097,-20929],[6123,-21134],[6148,-21265],[6195,-21567],[6226,-21752],[6277,-22036],[6514,-23717],[6789,-25196],[7041,-26550],[7047,-26580],[7490,-30328],[7517,-30550],[7559,-30784],[7627,-31072],[7709,-31356],[7814,-31635],[8030,-32195],[8153,-32539],[8220,-32724],[8282,-32888],[10398,-38482],[11067,-40374],[11351,-41056],[11483,-41560],[11565,-41861],[11729,-42719],[12042,-44435],[12382,-46347],[12633,-47758],[12672,-47942],[12732,-48312],[12768,-48543],[12847,-48923],[12895,-49212],[13020,-50027],[13145,-50848]],[[13145,-50848],[13229,-51312],[13375,-51971],[13491,-52551],[13587,-53083],[13842,-54463],[13979,-55223],[14102,-55965],[14263,-56853],[14392,-57514],[14475,-58175],[14495,-58306],[14523,-59040],[14536,-59394],[14532,-59767],[14514,-60033],[14468,-60566],[14423,-61002],[14366,-61643],[14328,-62088],[14278,-62541],[14220,-63201],[14164,-63871],[14129,-64152],[14067,-64733],[13996,-65501],[13939,-66160],[13901,-66582],[13826,-67488],[13684,-68922],[13582,-70022],[13488,-71030],[13349,-72506],[13252,-73515],[13176,-74364],[13110,-75138],[13079,-75619],[12993,-76542],[12934,-77285],[12856,-77923],[12807,-78473],[12745,-79160],[12693,-79637],[12617,-80601],[12528,-81507],[12489,-82197],[12417,-82881],[12346,-83682],[12287,-84378],[12199,-85198],[12150,-85811],[12109,-86251],[12092,-86498],[12033,-87289],[11975,-87926],[11914,-88485],[11848,-89206],[11772,-90085],[11688,-91094],[11603,-91980],[11523,-92856],[11468,-93564],[11415,-94046],[11352,-94861],[11345,-94980],[11163,-97034],[11086,-98038],[11021,-98759],[10982,-99167],[10904,-100148],[10845,-100806],[10833,-100941],[10782,-101448],[10704,-102289],[10570,-103216],[10408,-103932],[10323,-104215],[10044,-105199],[9996,-105378],[9749,-106197],[9667,-106451],[9586,-106713],[9402,-107328],[9095,-108381],[8888,-109139],[8805,-109446],[8653,-109969],[8143,-111722],[7740,-113031],[7381,-114321],[7142,-115115],[6851,-116099],[6596,-117060],[6329,-118002],[6037,-118974],[5865,-119552],[5323,-121351],[4924,-122783],[4870,-122996],[4778,-123344],[4675,-123680],[4588,-123998],[4507,-124261],[3867,-126485],[3718,-127057],[3514,-127800],[2566,-131088],[2177,-132416],[1539,-134603],[1029,-136433],[-299,-141082],[-1007,-143525],[-1540,-145370],[-1992,-146989],[-3579,-152530],[-4711,-156603],[-4871,-157178],[-5196,-158450],[-5385,-159035],[-5491,-159438],[-5842,-160704],[-6078,-161511],[-6236,-162050],[-6338,-162439],[-6356,-162495],[-6377,-162570]]]
+const trace=route?extra[route-1]:[[5880,19877],[5703,18982],[5661,18820],[5616,18709],[5566,18602],[5515,18451],[5519,18397],[5502,18345],[5428,18009],[5313,17386],[5225,16730],[5224,16001],[5205,15109],[5198,14539],[5194,14223],[5186,13590],[5178,12939],[5173,12591],[5168,12413],[5160,12150],[5151,11385],[5145,10913],[5145,10899],[5142,10749],[5138,9416],[5137,8817],[5124,8500],[5103,7972],[5070,6766],[5063,6458],[5051,6003],[5050,5986],[5048,5911],[5053,5871],[5060,5834],[5061,5803],[5056,5759],[5048,5737],[5047,5678],[5043,5616]]
+let lengthM=0
+const road=trace.map(([x,y],i)=>{
+ if(i)lengthM+=Math.hypot((trace[i-1][0]-x)*.09864,(trace[i-1][1]-y)*.11082)
+ return [lengthM,(trace[0][0]-x)*.09864]
+})
+function west(s){
+ let i=1
+ while(i<road.length-1&&road[i][0]<s)i++
+ const [a,b]=road[i-1],[d,e]=road[i]
+ return b+(s-a)*(e-b)/(d-a)
+}
+const jobs=route?[['Tea delivery','Roadside café',lengthM*.23,200],['Parts run','Service stop',lengthM*.61,350],['Express parcel',stops[route+1],lengthM,500]]:[['Momo run','Tea stall',road[5][0],80],['Flower parcel','Market stop',road[17][0],120],['Express mail','Milanchowk',lengthM,180]]
+let pos=0,v=0,x=-1.4,lean=0,index=0,riding=false,paused=false,auto=false,cash=0,keys={},hit=-1
+let cockpit=false,warning=0,audio,motor,gain,soundOn=false
+function vehicles(){
+ return Array.from({length:13},(_,i)=>({baseSpeed:7+i%4,kind:i%5===0?1:i%3===1?2:0,s:32+(route?lengthM/14:120)*i,l:i%3===2?-1.65:1.65,speed:7+i%4,color:['#fbb13d','#e2eff3','#17ab9c','#ef6944'][i%4]}))
+}
+let cars=vehicles()
+$('view').onclick=()=>{
+ cockpit=!cockpit
+ $('view').textContent=cockpit?'Chase':'Cockpit'
+}
+let street, voices=[], hornNote, nextTalk=0
+function enableAudio(){
+ if(!globalThis.AudioContext){$('sound').textContent='Unavailable';return false}
+ if(!audio){
+  audio=new AudioContext()
+  motor=audio.createOscillator();motor.type='triangle'
+  gain=audio.createGain();gain.gain.value=0
+  motor.connect(gain).connect(audio.destination);motor.start()
+  pass19=audio.createOscillator();level19=audio.createGain();pan19=audio.createStereoPanner()
+  pass19.type='triangle';level19.gain.value=0;pass19.connect(level19).connect(pan19).connect(audio.destination);pass19.start()
+  street=audio.createGain();street.gain.value=0;street.connect(audio.destination)
+  // A small group of synthetic voices, each with two moving vowel resonances.
+  for(let i=0;i<6;i++){
+   const src=audio.createOscillator(),amp=audio.createGain(),pan=audio.createStereoPanner()
+   src.type='sawtooth';amp.gain.value=0
+   pan.pan.value=i%2?.66:-.66
+   amp.connect(pan).connect(street)
+   const bands=[0,1].map(()=>{
+    const filter=audio.createBiquadFilter();filter.type='bandpass';filter.Q.value=6
+    src.connect(filter).connect(amp);return filter
+   })
+   src.start();voices.push({src,amp,bands})
+  }
+ }
+ audio.resume()
+ return true
+}
+function soundMode(on){
+ soundOn=on&&enableAudio()
+ hornButton.disabled=!soundOn
+ $('sound').textContent=soundOn?'Sound on':'Sound off'
+ try{localStorage.setItem('galli-audio',JSON.stringify(soundOn))}catch{}
+ $('sound').setAttribute('aria-pressed',String(soundOn))
+ updateMotor()
+}
+$('sound').onclick=()=>soundMode(!soundOn)
+let lastMix=-1,step19=-1,pass19,level19,pan19
+function updateMotor(){
+ if(soundOn&&!market&&(local20||mix21==='market')||market&&!market.error&&market.paused===!!(!paused&&soundOn&&!document.hidden))syncMarket()
+ if(!audio)return
+ const t=audio.currentTime
+ const active=soundOn&&!paused&&!document.hidden
+ if(!active)endHorn()
+ if(active&&t-lastMix<.05)return
+ if(!active&&lastMix===-2)return
+ lastMix=active?t:-2
+ if(market)market.volume=festival?.25:walking?.21:.115/(1+v*.06)
+ let closest=null,dist=45
+ if(active&&!roam)for(const c of cars){
+  const d=Math.hypot(c.s-pos,c.l-x)
+  if(d<dist){dist=d;closest=c}
+ }
+ level19.gain.setTargetAtTime(closest?.046/(1+dist*.29):0,t,.085)
+ if(closest){
+  pass19.frequency.setTargetAtTime(66+Math.min(40,Math.abs(closest.speed||8)*2)+(closest.s>pos?7:-6),t,.12)
+  pan19.pan.setTargetAtTime(Math.max(-1,Math.min(1,(x-closest.l)/4)),t,.1)
+ }
+ if(active&&walking&&v>0&&step19!==Math.floor(roam.distance/.84)){
+  step19=Math.floor(roam.distance/.84)
+  const foot=audio.createOscillator(),amp=audio.createGain()
+  foot.frequency.setValueAtTime(140+step19%2*13,t);foot.frequency.exponentialRampToValueAtTime(46,t+.07)
+  amp.gain.setValueAtTime(.032,t);amp.gain.exponentialRampToValueAtTime(.0001,t+.085)
+  foot.connect(amp).connect(audio.destination);foot.start();foot.stop(t+.09)
+ }
+ motor.frequency.setTargetAtTime(39+v*4,t,.06)
+ gain.gain.setTargetAtTime(active&&!walking&&riding&&(roam||index<3) ? .055 : 0,t,.02)
+ const d=roam?Math.abs(roam.distance%160-80):Math.min(pos,...jobs.map(j=>Math.abs(pos-j[2])))
+ street.gain.setTargetAtTime(active&&(!market||market.paused)?(.04+.84/(1+(d/38)**2))/(1+v*.09):0,t,active?.18:.02)
+ if(!active||market&&!market.paused||t<nextTalk)return
+ nextTalk=t+1.55
+ const vowels=[[730,1160],[310,2230],[530,1840],[360,870],[580,990]]
+ voices.forEach(({src,amp,bands},i)=>{
+  let at=t+Math.random()*.42
+  const base=[110,192,143,215,124,168][i]
+  for(let n=0;n<3+Math.floor(Math.random()*3);n++){
+   const vowel=vowels[Math.floor(Math.random()*5)]
+   bands.forEach((f,k)=>f.frequency.setTargetAtTime(vowel[k],at,.026))
+   src.frequency.setTargetAtTime(base*(.88+Math.random()*.32),at,.035)
+   const g=amp.gain
+   g.setValueAtTime(0,at);g.linearRampToValueAtTime(.042+Math.random()*.055,at+.045)
+   g.linearRampToValueAtTime(0,at+.15)
+   at+=.16+Math.random()*.05
+  }
+ })
+}
+function endHorn(){
+ if(!hornNote)return
+ const {amp,tones,start}=hornNote,t=Math.max(start+.105,audio.currentTime)
+ amp.gain.setTargetAtTime(0,t,.022)
+ tones.forEach(o=>o.stop(t+.15));hornNote=null
+}
+function honk(){
+ if(paused||hornNote||!soundOn||!enableAudio())return
+ const start=audio.currentTime,amp=audio.createGain()
+ amp.connect(audio.destination);amp.gain.value=0
+ amp.gain.linearRampToValueAtTime(.095,start+.012)
+ amp.gain.linearRampToValueAtTime(.068,start+.068)
+ const tones=[[415,513],[380,463],[438,539],[490,595],[400,500]][config[0]].map((hz,i)=>{
+  const o=audio.createOscillator()
+  o.type=i?'square':'sawtooth'
+  o.frequency.value=hz*.91;o.frequency.exponentialRampToValueAtTime(hz,start+.026)
+  o.frequency.linearRampToValueAtTime(hz*.991,start+.4)
+  o.connect(amp);o.start();return o
+ })
+ hornNote={amp,tones,start}
+}
+const hornButton=$('horn')
+hornButton.onpointerdown=e=>{hornButton.setPointerCapture(e.pointerId);honk()}
+hornButton.onlostpointercapture=hornButton.onpointerup=hornButton.onpointercancel=endHorn
+hornButton.onclick=e=>{if(!e.detail&&!e.pointerType){honk();endHorn()}}
+const cones=Array.from({length:16},(_,i)=>[74+(route?lengthM/17:94)*i,[-.3,2,-2,0][i%4]])
+let roam=null
+const profiles=[[6,21,14,10],[5.6,23,16,13],[7.2,29,15,8],[4.7,17,12,12],[4.3,26,12,6]]
+const saveKey='galli-v5-'+route
+const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+let graphics=clampChoice(readStore('galli-graphics'),2)
+function useLite(){return graphics===1||graphics===0&&((globalThis.navigator?.hardwareConcurrency??8)<=4||(globalThis.navigator?.deviceMemory??8)<=4||innerWidth<700)}
+const options=['vehicle','timePick','weatherPick','lightPick']
+let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===0?4:i===1?3:2))
+function clampChoice(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
+let fuel=100,wait=0,stopType='',lastStop=-1
+const controls=[
+ [55,'Signal'],[116,'Petrol'],[Math.round(lengthM*.32),'Police'],[Math.round(lengthM*.47),'Petrol'],[Math.round(lengthM*.69),'Signal'],[Math.round(lengthM*.83),'Petrol']
+]
+function service(){
+ if(stopType==='Petrol')fuel=100
+ else if(fuel<=0)fuel=22
+ else return
+ stopType='';wait=0;persist();hud()
+}
+$('service').onclick=service
+function consume(metres){
+ fuel=Math.max(0,fuel-metres*[1,.91,1.18,.7,1.3][config[0]]/Math.max(22,lengthM/123))
+ if(!fuel){v=0;auto=false}
+}
+function roadRules(dt){
+ if(!fuel)return true
+ if(!stopType)return false
+ if(stopType==='Petrol')return true
+ wait-=dt
+ if(wait<=0){wait=0;stopType='';return false}
+ return true
+}
+let clock=0,saveTimer=0
+function persist(){
+ try{
+ localStorage.setItem(saveKey,JSON.stringify({index,pos,x,clock,fuel,lastStop,stopType,wait}))
+ localStorage.setItem('galli-options',JSON.stringify(config))
+ return true
+ }catch{return false}
+}
+function restore(){
+ const state=readStore(saveKey)
+ if(state&&Number.isFinite(state.pos)){
+ index=clampChoice(state.index,3)
+ pos=Math.max(jobs[index-1]?.[2]||0,Math.min(state.pos,jobs[index]?.[2]??lengthM))
+ cash=jobs.slice(0,index).reduce((sum,j)=>sum+j[3],0)
+ if(Number.isFinite(state.fuel))fuel=Math.min(100,Math.max(0,state.fuel))
+ if(controls.some(([s])=>s===state.lastStop)&&state.lastStop<=pos)lastStop=state.lastStop
+ if(pos===lastStop&&controls.some(([s,t])=>s===pos&&t===state.stopType)){
+  stopType=state.stopType;wait=Math.max(0,Math.min(4,Number(state.wait)||0))
+ }
+ if(Number.isFinite(state.x))x=Math.max(-3,Math.min(3,state.x))
+ if(Number.isFinite(state.clock))clock=state.clock%480
+ }
+ $('north').textContent=stops[route];$('south').textContent=stops[route+1]
+}
+let priorPause=false
+$('garage').onclick=()=>{
+ priorPause=paused;paused=true;keys={};updateMotor()
+ $('graphics').selectedIndex=graphics
+ $('routePick').selectedIndex=route
+ options.forEach((id,i)=>$(id).selectedIndex=config[i])
+ $('saveInfo').textContent=(persist()?'Delivery progress saved on this device.':'Device storage unavailable.')+' Lighting and weather use 3D. Changing routes ends Free Ride.'
+ $('panel').showModal()
+}
+$('panel').onclose=()=>{paused=priorPause;resetTiming();keys={}}
+$('apply').onclick=()=>{
+ graphics=$('graphics').selectedIndex
+ try{localStorage.setItem('galli-graphics',graphics)}catch{}
+ config=options.map(id=>$(id).selectedIndex)
+ const pick=$('routePick').selectedIndex
+ persist();$('panel').close()
+ if(route!==pick)location.search='?ride='+pick
+}
+if(globalThis.addEventListener){restore();addEventListener('pagehide',persist)}
+
+let walking=false,festival=false,parked=null,visitor=-1,market=null
+const hosts=[
+ ['चिया पसल · Tea seller','नमस्ते! बटौली बजारमा पहाडबाट के आउँथ्यो?','Namaste! What did traders bring down from the hills?',['Ginger & ghee','Sea shells'],0],
+ ['फूलमाला · Garland maker','माला लिनुस्। बुटवलको नदी कुन हो?','Take a garland across the bridge. Which river runs through Butwal?',['Koshi','Tinau'],1],
+ ['जितगढी · Fort guide','स्वागत छ! जितगढीको रक्षा गर्ने सेनाको नेतृत्व कसले गर्नुभयो?','Welcome to the fort. Who led its defenders?',['Ujir Singh Thapa','A tea merchant'],0]
+]
+let progress16=clampChoice(readStore('galli-jatra'),3)
+globalThis.cityWalking={festival:()=>festival,active:()=>walking}
+function save16(){try{localStorage.setItem('galli-jatra',progress16)}catch{}}
+let marketRequested=false
+let local20='',mix21=readStore('galli-mix21')==='market'?'market':'street'
+$('mix21').value=mix21
+let db22,changed22=false
+globalThis.fieldDB22=async function(key,value){
+ const db=await(db22??=new Promise((ok,fail)=>{
+  const req=indexedDB.open('galli-field',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('local')
+  req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)
+ }))
+ return new Promise((ok,fail)=>{
+  const tx=db.transaction('local',value===undefined?'readonly':'readwrite'),s=tx.objectStore('local')
+  const req=value===undefined?s.get(key):value===null?s.delete(key):s.put(value,key)
+  tx.oncomplete=()=>ok(req.result);tx.onabort=()=>fail(tx.error)
+ })
+}
+$('save22').onclick=async()=>{
+ const id=$('place22').value,h=$('height22'),file=$('photo22').files[0],msg=$('saved22')
+ if(!h.checkValidity()||(!h.value&&!file)){msg.textContent='Enter a height from 2 to 150 m or choose a photo.';return}
+ try{
+  const data=await fieldDB22(id)||{}
+  if(h.value)data.height=Number(h.value)
+  if(file){
+   if(file.size>12000000)throw Error()
+   const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,768/Math.max(img.width,img.height))
+   c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
+   data.photo=c.toDataURL('image/jpeg',.82)
+  }
+  await fieldDB22(id,data);globalThis.applySite22(id,data);msg.textContent='Saved on this device.'
+ }catch{msg.textContent='Could not save. Check device storage and use an image under 12 MB.'}
+}
+$('reset22').onclick=async()=>{
+ const id=$('place22').value
+ try{await fieldDB22(id,null);globalThis.applySite22(id,null);$('saved22').textContent='Original restored.'}catch{$('saved22').textContent='Reset failed.'}
+}
+$('keep22').onclick=async()=>{
+ const file=$('local20').files[0]
+ if(!file||!file.type.startsWith('audio/')||file.size>20000000){$('source20').textContent='Choose audio under 20 MB first.';return}
+ try{await fieldDB22('audio',file);$('source20').textContent='Saved on this device · '+file.name}catch{$('source20').textContent='Storage unavailable.'}
+}
+function choose21(mode){
+ changed22=true
+ fieldDB22('audio',null).catch(()=>{$('source20').textContent='Unable to remove saved audio.'})
+ mix21=mode;$('mix21').value=mode
+ try{localStorage.setItem('galli-mix21',JSON.stringify(mode))}catch{}
+ $('local20').value='';recording20(null)
+}
+$('mix21').onchange=()=>choose21($('mix21').value)
+if(mix21==='market')$('source20').textContent='Kathmandu recording · optional'
+function recording20(file){
+ if(market){market.onplaying=market.onpause=market.onerror=null;market.pause();market.removeAttribute('src');market.load();market=null}
+ if(local20)URL.revokeObjectURL(local20)
+ local20=file?URL.createObjectURL(file):''
+ marketRequested=false
+ $('source20').textContent=file?'Local only · '+file.name:mix21==='market'?'Kathmandu recording · optional':'Generated traffic and footsteps'
+ $('soundState').textContent=file?'Local file':'Credits'
+ syncMarket()
+}
+$('local20').onchange=e=>{
+ changed22=true;const file=e.target.files[0]
+ if(file&&file.type.startsWith('audio/'))recording20(file)
+ else if(file)$('source20').textContent='Choose an audio file'
+}
+$('restore20').onclick=()=>choose21('street')
+if(globalThis.indexedDB)fieldDB22('audio').then(file=>{if(file&&!changed22)recording20(file)}).catch(()=>{})
+function syncMarket(){
+ if(soundOn&&!paused&&!document.hidden){
+   if((local20||mix21==='market')&&!market&&typeof Audio!=='undefined'){
+    market=new Audio(local20||'https://cdn.freesound.org/previews/176/176025_334810-lq.mp3')
+    market.loop=true;market.volume=.25
+    market.onplaying=()=>$('marketCredit').dataset.playing='yes'
+    market.onpause=()=>$('marketCredit').dataset.playing='no'
+    market.onerror=()=>$('soundState').textContent='Recording unavailable'
+   }
+
+ }
+ if(!market||market.error)return
+ if(paused||!soundOn||document.hidden){marketRequested=false;market.pause()}
+ else if(market.paused&&!marketRequested){marketRequested=true;market.play().catch(()=>{})}
+}
+function walkMode(tour){
+ if(paused)return
+ if(walking){
+  walking=festival=false;roam=parked;parked=null;syncMarket()
+ }else{
+  parked=roam;walking=true;festival=tour
+  if(tour){
+   roam={u:0,z:0,angle:0,distance:0}
+  }else roam=parked?{...parked,distance:0}:globalThis.makeWalk()
+ }
+ keys={};auto=riding=false;v=lean=0
+ $('walk16').textContent=walking?'Return · E':'Walk · E'
+ $('tour16').hidden=walking
+ for(const id of ['explore','mode','view','horn','garage','cruise'])$(id).hidden=walking
+ $('gas').textContent=walking?'W Walk':'W Ride'
+ $('reverse16').textContent=walking?'S Back':'S Brake'
+ $('nav').style.display=festival?'none':''
+
+ $('talk16').hidden=true
+ syncMarket();hud()
+}
+$('walk16').onclick=()=>walkMode(false)
+$('tour16').onclick=()=>walkMode(true)
+const events17=[
+ ['दशैँ · Dashain','टीकासँग के लगाउने?','Choose the sprouts for the family blessing.',['Jamara','Sesame sweets'],0],
+ ['तिहार · Tihar','आँगनमा के बाल्ने?','Light the courtyard for the festival.',['Jamara','Diyo · oil lamp'],1],
+ ['माघे सङ्क्रान्ति · Maghe Sankranti','तिलबाट बनेको मिठाई कुन हो?','Pick the sesame sweet for the winter feast.',['Til ko laddu','Jeri'],0]
+]
+let stamp17=clampChoice(readStore('galli-market17'),3)
+function near16(){
+ if(festival&&roam.z< -3)return 3
+ if(festival)return [3,19,47].findIndex(z=>Math.hypot(roam.u,roam.z-z)<5)
+ const i=globalThis.nearLocal?.(roam)??-1
+ return i<0?-1:i%2
+}
+function walkStep(dt){
+ riding=!!(keys.w||keys.s||keys.a||keys.d)
+ const turn=Number(!!keys.d)-Number(!!keys.a)
+ roam.angle-=dt*turn*1.75
+ const pace=(Number(!!keys.w)-Number(!!keys.s))*2.65
+ const a=roam.u-Math.sin(roam.angle)*pace*dt,b=roam.z+Math.cos(roam.angle)*pace*dt
+ const ok=festival?Math.abs(a)<(b< -3?1.55:b>23&&b<39?2.1:6)&&b>=-8.5&&b<51:globalThis.walkable(a,b)
+ v=ok?Math.abs(pace):0
+ if(ok){roam.u=a;roam.z=b;roam.distance+=v*dt}
+}
+function walkHud(){
+ const n=near16()
+ $('stage').textContent=festival?'JITGADHI FESTIVAL · '+progress16+'/3':'BUTWAL · ON FOOT'
+ $('name').textContent=paused?'Paused':festival?(progress16===3?'Festival complete':hosts[progress16][0]):Math.round(roam.distance)+' m walked'
+ $('tip').textContent=festival&&progress16<3?Math.round(Math.hypot(roam.u,roam.z-[3,19,47][progress16]))+' m · '+(roam.z>[3,19,47][progress16]?'toward entrance':'toward fort'):'W / S walk · A / D turn'
+ $('meter').textContent=festival?'Heritage reconstruction':'Approach a pedestrian'
+ $('action').hidden=$('service').hidden=true
+ $('talk16').hidden=paused||n<0
+ $('talk16').textContent=n===3?'Shop · F':'Talk · F'
+ if(festival){
+  $('meter').textContent=n===3?'Market · '+stamp17+'/3 · W to exit':'Reconstruction · S to market'
+  if(n===3){$('name').textContent=stamp17===3?'Market complete':events17[stamp17][0];$('tip').textContent='F · Choose an item'}
+ }
+ $('speed').textContent=Math.round(v*3.6)
+ $('pause').textContent=paused?'Resume':'Menu'
+}
+function talk16(){
+ if(!walking||paused)return
+ visitor=near16();if(visitor<0)return
+ paused=true;keys={};v=0;syncMarket();updateMotor()
+ const [title,np,en,choices,right]=visitor===3?events17[stamp17%3]:hosts[visitor]
+ $('localTitle').textContent=festival?title:'स्थानीय · Local resident'
+ $('localNepali').textContent=np;$('localEnglish').textContent=en
+ $('reply16').textContent=festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':''
+ choices.forEach((label,j)=>{
+  const el=$('choice16'+j);el.textContent=label
+  el.onclick=()=>{
+   if(j!==right){$('reply16').textContent='फेरि सोच्नुहोस् · Try again';return}
+   if(festival&&visitor===progress16){progress16++;save16()}
+   $('reply16').textContent=festival&&progress16===3?'उत्सव पूरा भयो! · Festival complete':festival&&visitor>progress16?'Visit '+hosts[progress16][0]+' first.':'धन्यवाद! · Correct, thank you!'
+  }
+ })
+ if(visitor===3){
+  $('reply16').textContent=stamp17===3?'All three collected · Replay':'Market basket · '+stamp17+'/3'
+  choices.forEach((label,j)=>$('choice16'+j).onclick=()=>{
+   if(j!==right){$('reply16').textContent='फेरि प्रयास गर्नुहोस् · Try again';return}
+   stamp17=stamp17%3+1
+   try{localStorage.setItem('galli-market17',String(stamp17))}catch{}
+   $('reply16').textContent=label+' ✓ · '+stamp17+'/3 · '+(stamp17===3?'Market complete':'Close and shop again')
+   for(const k of [0,1])$('choice16'+k).onclick=null
+  })
+ }
+ const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ne(-|$)/i.test(v.lang))
+ $('voice17').hidden=!voice||!soundOn
+ $('voice17').onclick=()=>{const line=new SpeechSynthesisUtterance(np);line.voice=voice;line.lang=voice.lang;speechSynthesis.speak(line)}
+ $('chat16').showModal()
+}
+$('talk16').onclick=talk16
+$('bye16').onclick=()=>$('chat16').close()
+$('chat16').onclose=()=>{if(!$('voice17').hidden)window.speechSynthesis?.cancel();paused=false;keys={};resetTiming();syncMarket();hud()}
+
+function hud(){
+ if(walking){walkHud();return}
+ const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
+ $('cash').textContent='Rs '+cash
+ const next=controls.find(([s])=>s>pos)
+ $('meter').textContent='Fuel '+Math.ceil(fuel)+'%'+(roam?'':stopType?' · '+stopType+(wait?' '+Math.ceil(wait)+'s':''):next?' · '+next[1]+' '+Math.ceil(next[0]-pos)+'m':'')
+ $('service').hidden=paused||!!fuel&&(roam||stopType!=='Petrol')
+ $('service').textContent=!roam&&stopType==='Petrol'?'Refuel free · F':'Reserve fuel · F'
+ $('speed').textContent=Math.round(v*3.6)
+ $('pause').textContent=paused?'Resume':'Menu'
+ $('cruise').classList.toggle('lit',auto)
+ $('stage').textContent=done?'DELIVERED / 3 OF 3':'DELIVERY 0'+(index+1)+' / 03    •    Rs '+pay
+ $('name').textContent=paused?'Ride paused':done?'Shift complete':at?place:title
+ $('tip').textContent=done?stops[route]+' → '+stops[route+1]:at?'Stop reached · '+title:place+' · '+Math.ceil(end-pos)+' m · '+(warning?'Traffic ahead':riding?'Avoid cones':'Southbound')
+ if(!roam&&stopType&&!paused){
+  $('name').textContent=stopType==='Police'?'Police check':stopType==='Signal'?'Red light':'Petrol station'
+  $('tip').textContent=stopType==='Petrol'?'Fill up to continue':'Auto stop · '+Math.ceil(wait)+' s'
+  $('action').hidden=true
+  return
+ }
+ if(roam){
+  $('stage').textContent='BUTWAL / FREE RIDE'
+  $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
+  $('tip').textContent=roam.edge?'Road edge · steer away':'A / D turn · W ride · S brake'
+  $('action').hidden=true
+  return
+ }
+ $('action').hidden=riding&&!at&&!paused
+ $('action').textContent=paused?'Resume':done?'New shift ↻':at?'Deliver  + Rs '+pay:'Pick up · hold W to ride'
+}
+$('action').onclick=()=>{
+ if(paused){paused=false;resetTiming()}
+ else if(index===3){fuel=100;lastStop=-1;stopType="";pos=index=cash=0;x=-1.4;hit=-1;cars=vehicles();warning=lean=0}
+ else if(pos>=jobs[index][2]){cash+=jobs[index++][3];const fresh=route===0&&index>unlocked;rememberStories();if(fresh)$('storyBtn').textContent='New story · '+tales[index][0];riding=false;auto=false}
+ else riding=true
+ persist();hud()
+}
+function openMenu(first=false){
+ paused=true;keys={};endHorn();updateMotor()
+ $('withAudio').checked=first?readStore('galli-audio')!==false:soundOn
+ $('enterRide').textContent=first&&!pos?'Enter game →':'Resume ride →'
+ $('welcome').showModal()
+}
+function leaveMenu(){
+ $('welcome').close();paused=false;resetTiming()
+ soundMode($('withAudio').checked);hud()
+}
+$('welcome').oncancel=e=>{e.preventDefault();leaveMenu()}
+$('dismiss').onclick=$('enterRide').onclick=leaveMenu
+$('pause').onclick=()=>{if(paused){paused=false;resetTiming();hud()}else openMenu()}
+$('cruise').onclick=()=>{if(!paused&&(roam||(index<3&&pos<jobs[index][2]))){riding=true;auto=!auto;hud()}}
+const key=e=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
+const tales=[
+ ['बटौली बजार','Batauli Bazaar','Old Butwal grew on the west bank of the Tinau. Batauli Bazaar drew traders from the hills.','पुरानो बुटवल तिनाउको पश्चिमी किनारमा बस्यो। पहाडका व्यापारीहरू बटौली बजार आउँथे।','Which river flows through Butwal?',['Tinau · तिनाउ','Koshi · कोशी'],0],
+ ['पहाड र तराई','From hills to plains','Imagine a trader arriving with ginger and ghee. Roads through Butwal connected Palpa with the Tarai and helped hill produce reach new markets.','अदुवा र घिउ लिएर आएका व्यापारीको कल्पना गर्नुहोस्। बुटवल हुँदै पाल्पा र तराई जोडिँदा पहाडी उत्पादनले नयाँ बजार पाए।','Which pair came from the hills?',['Sea salt & fish','Ginger & ghee'],1],
+ ['लाखे नाच','Lakhe dance','In Butwal you can see Lakhe, a Newar dance. Look for the vivid mask and the sweeping movements of the dancer’s hair.','बुटवलमा नेवार समुदायको लाखे नाच देख्न पाइन्छ। रङ्गीन मुखौटा र हल्लिने बाक्लो केश यसको विशेषता हो।','Which tradition uses a mask?',['Lakhe · लाखे','Dohori · दोहोरी'],0],
+ ['जितगढी उत्सव','Jitgadhi festival','Every year Butwal remembers the 1815 victory at Jitgadhi. Ujir Singh Thapa led the Nepali forces defending the fort.','बुटवलमा सन् १८१५ को जितगढी विजयको सम्झनामा हरेक वर्ष उत्सव मनाइन्छ। नेपाली फौजको नेतृत्व उजिरसिंह थापाले गरेका थिए।','Which fort does the festival honour?',['Nuwakot','Jitgadhi · जितगढी'],1]
+]
+let stamps=clampChoice(readStore('galli-stamps'),15),unlocked=clampChoice(readStore('galli-stories'),3)
+let page=0,bookPaused=false
+function rememberStories(){
+ if(route===0)unlocked=Math.max(unlocked,index)
+ try{localStorage.setItem('galli-stories',unlocked);localStorage.setItem('galli-stamps',stamps)}catch{}
+ $('storyBtn').textContent='बुटवल · Stories '+tales.filter((_,n)=>stamps&(1<<n)).length+'/4'
+}
+function pageStory(n){
+ page=n
+ const [np,title,body,ne,q,choices,right]=tales[n]
+ $('chapter').textContent='BUTWAL  /  0'+(n+1)+' OF 04'
+ $('subject').textContent=np+' · '+title
+ $('storyEN').textContent=body;$('storyNP').textContent=ne;$('question').textContent=q
+ const won=!!(stamps&(1<<n))
+ $('result').textContent=won?'✓ Stamp collected · सही जवाफ':''
+ choices.forEach((label,j)=>{
+  const btn=$('answer'+j);btn.textContent=label;btn.disabled=won
+  btn.onclick=()=>{
+   if(j!==right){$('result').textContent='Try again · फेरि प्रयास गर्नुहोस्';return}
+   stamps|=1<<n;rememberStories();pageStory(n)
+  }
+ })
+ $('prevStory').disabled=!n
+ $('nextStory').hidden=n===3
+ $('nextStory').disabled=n>=unlocked
+ $('unlockHint').textContent=n===unlocked&&n<3?'Unlock the next story with delivery '+(n+1)+' on Traffic Chowk → Milanchowk.':stamps===15?'All four stamps collected!':''
+}
+function toggleBook(){
+ if($('storyBook').open){$('storyBook').close();return}
+ bookPaused=paused;paused=true;keys={};endHorn();updateMotor()
+ rememberStories();pageStory(unlocked);$('storyBook').showModal()
+}
+$('storyBtn').onclick=$('bookClose').onclick=toggleBook
+$('prevStory').onclick=()=>pageStory(page-1)
+$('nextStory').onclick=()=>pageStory(page+1)
+$('storyBook').onclose=()=>{paused=bookPaused;keys={};resetTiming();hud()}
+rememberStories()
+const atlasDialog=$('atlasDialog'),sheet=$('routeSheet')
+let mapPaused=false,zoomMap=1,panX=0,panY=0,mapDrag=null
+function drawAtlas(){
+ const g=sheet.getContext('2d'),W=sheet.clientWidth,H=sheet.clientHeight
+ if(!W||!H)return
+ sheet.width=W*2;sheet.height=H*2;g.scale(2,2)
+ const southAt=s=>{
+  let j=1;while(j<road.length-1&&road[j][0]<s)j++
+  const t=(s-road[j-1][0])/(road[j][0]-road[j-1][0])
+  return (trace[0][1]-trace[j-1][1]+t*(trace[j-1][1]-trace[j][1]))*.11082
+ }
+ const geo=globalThis.routeGeometry,span=southAt(lengthM)
+ $('city17').hidden=!!route||!geo?.river
+ $('visit18').hidden=$('city17').hidden||walking
+ const units=Math.min((H-62)/span,(W-90)/Math.max(1,Math.max(...offset)-Math.min(...offset),route?0:330))*zoomMap
+ const X=u=>W/2+(midWest-u)*units+panX,Y=z=>H/2+(z-span/2)*units+panY
+ const atMap=s=>[X(west(s)),Y(southAt(s))]
+ const me=roam?[X(roam.u),Y(roam.z)]:atMap(pos)
+ if(centerMap){panX+=W/2-me[0];panY+=H/2-me[1];centerMap=false;return drawAtlas()}
+ g.fillStyle='#10262c';g.fillRect(0,0,W,H)
+ g.lineCap='round';g.lineJoin='round'
+ if(geo){
+  g.fillStyle='#254047'
+  for(const [,,ring] of geo.footprints){
+   g.beginPath();for(const [u,z] of ring)g.lineTo(X(u),Y(z));g.fill()
+  }
+  if(!route&&geo.river){
+   g.strokeStyle='#267b91';g.lineWidth=Math.max(2,units*24)
+   for(const line of geo.river){g.beginPath();for(const [u,z] of line)g.lineTo(X(u),Y(z));g.stroke()}
+  }
+  g.strokeStyle='#71909a'
+  if(!route)for(const [a,b,d,e,r] of geo.lanes){
+   g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(d),Y(e));g.lineWidth=Math.max(1,r*units*2);g.stroke()
+  }
+ }
+ function path(start,end,color,width){
+  g.beginPath();g.moveTo(...atMap(start))
+  road.forEach(([s,u],j)=>{if(s>start&&s<end)g.lineTo(X(u),Y((trace[0][1]-trace[j][1])*.11082))})
+  g.lineTo(...atMap(end));g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ path(0,lengthM,'#071719',10);path(0,lengthM,'#75939c',5)
+ if(!roam&&index<3)path(pos,jobs[index][2],'#dfff64',6)
+ function dot(x,y,color,r){
+  g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill();g.strokeStyle='#08232c';g.lineWidth=2;g.stroke()
+ }
+ g.font='bold 12px system-ui';g.textBaseline='middle'
+ function tag(x,y,label,color){
+  const width=g.measureText(label).width+12
+  const left=x+width+17<W?x+14:x-width-14
+  g.fillStyle='#091c23ed';g.fillRect(left,y-11,width,22);g.fillStyle=color;g.fillText(label,left+6,y)
+ }
+ if(!route&&geo?.sites)for(const [,levels,ring,,name] of geo.sites){
+  const [u,z]=ring[0],x=X(u),y=Y(z)
+  if(x<0||y<0||x>W||y>H)continue
+  dot(x,y,'#e8ba77',4)
+  if(zoomMap>=2)tag(x,y,name+(levels&&name!=='3 floors'?' · '+levels+' floors':''),'#ffdc92')
+ }
+ if(!route&&geo?.river)tag(X(538),Y(-347),'Tinau','#77e8ff')
+ for(const [s,t] of controls){
+  const [x,y]=atMap(s)
+  if(t==='Petrol'||zoomMap>=3){dot(x-11,y,t==='Petrol'?'#ffba56':'#ffa4ac',5);if(zoomMap>=3)tag(x-11,y,t,'#ffce86')}
+ }
+ for(const [s,name] of [[0,stops[route]],...jobs.map(j=>[j[2],j[1]])]){
+  const [x,y]=atMap(s);dot(x,y,'#fff',6);tag(x,y,name,'white')
+ }
+ dot(...me,'#fff',10);dot(...me,'#32c6ff',7)
+ g.fillStyle='#dfff64';g.fillText('↑ N',14,19)
+}
+let centerMap=false
+function toggleAtlas(){
+ if(atlasDialog.open){atlasDialog.close();return}
+ mapPaused=paused;paused=true;keys={};endHorn();updateMotor()
+ zoomMap=1;panX=panY=0;centerMap=false
+ $('routeTitle').textContent=stops[route]+' → '+stops[route+1]
+ $('routeInfo').textContent=(lengthM/1000).toFixed(2)+' km · '+(roam?'Free ride':index===3?'Shift complete':jobs[index][1]+' in '+Math.max(0,Math.round(jobs[index][2]-pos))+' m')
+ atlasDialog.showModal();drawAtlas()
+}
+$('nav').onclick=$('closeAtlas').onclick=toggleAtlas
+atlasDialog.onclose=()=>{paused=mapPaused;keys={};mapDrag=null;resetTiming();hud()}
+function zoomAtlas(f){
+ const old=zoomMap;zoomMap=f===0?1:clamp(old*f,.08,32)
+ panX*=zoomMap/old;panY*=zoomMap/old
+ if(zoomMap===1)panX=panY=0
+ drawAtlas()
+}
+$('plusAtlas').onclick=()=>zoomAtlas(2)
+$('minusAtlas').onclick=()=>zoomAtlas(.5)
+$('locateAtlas').onclick=()=>{zoomMap=Math.max(zoomMap,route?16:4);centerMap=true;drawAtlas()}
+$('city17').onclick=()=>{
+ const W=sheet.width/2,H=sheet.height/2
+ const scale=Math.min((W-26)/2200,(H-30)/2810)
+ zoomMap=scale/Math.min((H-62)/((trace[0][1]-trace[trace.length-1][1])*.11082),(W-90)/330)
+ panX=(610-midWest)*scale;panY=(lengthM/2-245)*scale;drawAtlas()
+}
+$('fitAtlas').onclick=()=>zoomAtlas(0)
+sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);mapDrag=[e.clientX-panX,e.clientY-panY]}
+sheet.onpointermove=e=>{if(mapDrag){panX=e.clientX-mapDrag[0];panY=e.clientY-mapDrag[1];drawAtlas()}}
+sheet.onlostpointercapture=()=>mapDrag=null
+sheet.onwheel=e=>{e.preventDefault();zoomAtlas(e.deltaY<0?2:.5)}
+globalThis.addEventListener?.('resize',()=>{if(atlasDialog.open)drawAtlas()})
+onkeydown=e=>{
+ if($('chat16').open)return
+ if(walking&&['m','c','h'].includes(key(e))&&festival)return
+ if($('storyBook').open){if(!e.repeat&&key(e)==='b')toggleBook();return}
+ if(key(e)==='b'&&!e.repeat&&!atlasDialog.open&&!$('panel').open&&!$('welcome').open){toggleBook();return}
+ if(atlasDialog.open){if(!e.repeat&&key(e)==='m')toggleAtlas();return}
+ if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
+ if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
+if(key(e)==='e'&&!$('walk16').hidden){if(!e.repeat)walkMode(false);return}
+if(walking&&key(e)==='f'){if(!e.repeat)talk16();return}
+if(walking&&['h','c'].includes(key(e)))return
+if(key(e)==='h'){if(!e.repeat)honk();return}
+keys[key(e)]=true;if(!e.repeat&&!(key(e)==='f'&&$('service').hidden))({p:$('pause'),c:$('view'),f:$('service')})[key(e)]?.click()}
+onkeyup=e=>{keys[key(e)]=false;if(key(e)==='h')endHorn()}
+onblur=()=>{endHorn();keys={};if(riding)paused=true;updateMotor();hud()}
+for(const el of document.querySelectorAll('[data-k]')){
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[el.dataset.k]=true;el.classList.add('lit')}
+ el.onlostpointercapture=()=>{keys[el.dataset.k]=false;el.classList.remove('lit')}
+}
+const clamp=(z,a,b)=>Math.max(a,Math.min(b,z))
+function step(dt){
+ if(paused)return
+ if(walking){walkStep(dt);return}
+ if(roam){
+  if(!fuel)return
+  const start=roam.distance;roam.step(dt);consume(roam.distance-start);return
+ }
+ if(roadRules(dt))return
+ if(index===3)return
+ if(keys.w)riding=true
+ if(!riding)return
+ if(keys.s)auto=false
+ const end=jobs[index][2]
+ const [power,limit,brakes,response]=profiles[config[0]]
+ const wet=config[2]===1
+ v=clamp(v+dt*(keys.s?-brakes*(wet ? .72:1):keys.w||auto?power*(wet ? .88:1):-3),0,limit)
+ lean+=(Number(!!keys.d)-Number(!!keys.a)-lean)*Math.min(1,dt*response*(wet ? .8:1))
+ x=clamp(x+lean*Math.min(v,5)*dt,-3,3)
+ const before=pos
+ pos=Math.min(end,pos+v*dt)
+ for(const [s,l] of cones)if(s>hit&&Math.abs(s-pos)<.8&&Math.abs(l-x)<.7){hit=s;v*=.25}
+ warning=Math.max(0,warning-dt)
+ for(const car of cars){
+  car.baseSpeed??=car.speed
+  const lead=cars.find(o=>o!==car&&o.l===car.l&&o.s>car.s&&o.s-car.s<16)
+  const slow=car.kind===1&&car.s%310>275
+  const desired=lead?Math.max(0,Math.min(car.baseSpeed,lead.speed+(lead.s-car.s-10)*.6)):slow?3:car.baseSpeed
+  car.speed+=clamp(desired-car.speed,-5*dt,2*dt)
+  car.s+=car.speed*dt
+  if(Math.abs(car.l-x)<1.3&&car.s>=pos&&car.s-pos<(car.kind===1?6:4.4)){
+   warning=.9
+   v=Math.min(v,car.speed)
+   pos=Math.max(before,car.s-(car.kind===1?6:4.4))
+  }
+ }
+ for(const [s,t] of controls){
+  if(before<s&&pos>=s&&s>lastStop){
+   pos=s;lastStop=s;stopType=t;wait=t==='Signal'?4:t==='Police'?2:0;v=0;break
+  }
+ }
+ consume(pos-before)
+ if(pos===end){v=0;auto=false}
+}
+function box(color,...r){c.fillStyle=color;c.fillRect(...r)}
+function poly(color,...p){
+ c.fillStyle=color;c.beginPath()
+ for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+ c.fill()
+}
+function oval(color,x,y,a,b){c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+let w,h
+onresize=()=>{w=c.canvas.width=innerWidth;h=c.canvas.height=innerHeight}
+onresize()
+function bike(){
+ const dark='#141e29',steel='#849197',red='#e43820'
+ c.save();c.translate(w/2,h*.81);c.scale(h/810,h/810)
+ oval('#10182c70',0,0,82,13)
+ c.rotate(lean*.19)
+ oval(dark,0,-36,19,48)
+ for(let i=0;i<9;i++)box('#364049',-11,-70+i*8,22,3)
+ for(let d of [-1,1]){
+ c.save();c.scale(d,1)
+ box(steel,23,-85,8,65);box(dark,32,-64,17,46)
+ box('#bccbd1',33,-38,15,14);oval(dark,40,-26,6,4)
+ poly('#253543',15,-114,49,-101,44,-45,23,-46)
+ box(dark,27,-56,24,14)
+ poly(dark,0,-134,73,-144,72,-132,0,-121)
+ poly(steel,56,-139,79,-166,81,-165,61,-135)
+ oval(dark,81,-166,14,9);oval('#a1ceda',81,-166,11,6)
+ poly('#12485a',19,-158,44,-149,64,-131,50,-116,22,-126)
+ oval(dark,62,-134,11,9)
+ oval('#ffb531',36,-72,9,5);c.restore()
+ }
+ oval('#142531',0,-129,39,47)
+ oval(dark,0,-180,31,31);oval('#f96132',0,-184,29,26)
+ box('#fff1c3',-4,-209,8,45);box(dark,-26,-177,52,15)
+ box(dark,-39,-150,78,61);box('#fda635',-35,-146,70,51)
+ box('#ffcb60',-35,-146,70,9);box('#29313c',-35,-137,70,4)
+ c.textAlign='center';c.font='italic 900 17px Arial';c.fillText('GALLI',0,-110)
+ poly(red,-35,-88,35,-88,22,-64,-22,-64)
+ box(keys.s?'white':'#ffaf81',-21,-82,42,9);box('#981826',-18,-62,36,18)
+ c.fillStyle='white';c.font='bold 11px Arial';c.fillText('लु ०१',0,-49);c.restore()
+}
+function carBody(color){
+ const ink='#152332'
+ box(ink,-.87,-.4,.34,.4);box(ink,.53,-.4,.34,.4)
+ poly(color,-.96,-.21,-.94,-.94,-.64,-1.53,.64,-1.53,.94,-.94,.96,-.21)
+ poly('#345160',-.78,-.98,-.57,-1.43,.57,-1.43,.78,-.98)
+ poly('#638592',-.58,-1.41,.42,-1.41,-.69,-1.1)
+ box(ink,-.94,-.33,1.88,.16)
+ box('#a31925',-.88,-.86,.45,.24);box('#a31925',.43,-.86,.45,.24)
+ box('#ffcc97',-.86,-.84,.39,.06);box('#ffcc97',.46,-.84,.39,.06)
+ box('#fff6d9',-.22,-.56,.44,.17)
+}
+function cockpitView(){
+ c.save();c.translate(w/2,h*.84)
+ const scale=Math.min(w/460,h/650)
+ c.scale(scale,scale);c.rotate(.08*lean)
+ const dark='#142330'
+ for(const d of [-1,1]){
+  c.save();c.scale(d,1)
+  poly(dark,0,18,115,-37,176,-37,176,-13,110,-14,0,42)
+  poly('#46525c',106,-32,146,-104,153,-104,118,-29)
+  oval(dark,155,-104,46,29);oval('#8ac5d8',155,-104,39,22)
+  poly('#617e79',121,-94,148,-108,170,-96,192,-101,182,-90,147,-84)
+  oval('#293843',153,-19,33,23);box('#ea642d',125,-25,53,8)
+  c.restore()
+ }
+ oval('#d24426',0,110,102,96);oval('#d3d9d7',0,65,32,18);oval(dark,0,65,24,12)
+ oval('#627584',0,-14,74,60);oval(dark,0,-14,69,55)
+ c.beginPath();c.arc(0,-13,44,2.7,2.7+4.05*v/21);c.lineWidth=6;c.strokeStyle='#defc62';c.stroke()
+ c.fillStyle='white';c.textAlign='center';c.font='italic bold 30px Arial';c.fillText(Math.round(v*3.6),0,-6)
+ c.font='bold 10px Arial';c.fillText('KM/H',0,10);c.restore()
+}
+function scene(){
+ if(!globalThis.drawWorld){
+ const horizon=h*.39,f=h*.82,base=west(pos),slope=(west(pos+22)-base)/22
+ function project(s){
+ const k=f/Math.max(.1,s-pos+(cockpit?2.5:6))
+ return [w/2+(west(s)-base-(s-pos)*slope-x)*k,horizon+(cockpit?1.55:3)*k,k]
+ }
+ let sky=c.createLinearGradient(0,0,0,horizon)
+ sky.addColorStop(0,'#5aaaca');sky.addColorStop(1,'#ffe4ba')
+ box(sky,0,0,w,h);oval('#fff6cc',w*.61,h*.19,h*.064,h*.064)
+ for(let j=0;j<3;j++){
+ let points=[0,horizon]
+ for(let i=0;i<=w+10;i+=10)points.push(i,horizon-h*(.15-.04*j+.044*Math.sin(i/71+j)+.02*Math.sin(i/22)+.01*Math.cos(i)))
+ poly(['#8da8ae','#6b9596','#497476'][j],...points,w,horizon)
+ }
+ box('#b69e84',0,horizon,w,h)
+ for(let i=175;i>=-5;i--){
+ const segment=Math.floor(pos)+i
+ let [a,b,k]=project(segment),[u,t,q]=project(segment+1)
+ function strip(col,l,r){poly(col,a+l*k,b+1,a+r*k,b+1,u+r*q,t,u+l*q,t)}
+ strip('#d9c9b1',-8,8);strip('#393f4c',-4,4)
+ strip('#ffca4c',3.65,3.76);strip('#f9efdc',-3.8,-3.72)
+ if(Math.floor(pos+i)%7<3)strip('#f4ebd9',-.06,.06)
+ for(const d of [-1,1])strip(Math.floor((pos+i)/2)%2?'#18222b':'#eee4cf',4*d,4.32*d)
+ if(segment%12===0 && segment>pos-(cockpit?1:4)){
+ const n=Math.floor((pos+i)/12)
+ for(const d of [-1,1]){
+ const j=Math.abs(n*7+d*3),height=5+j%5*1.2
+ c.save();c.translate(a+d*k*6,b);c.scale(k,k)
+ const wall=['#e59570','#ecc98e','#96bac2','#fcddaf','#a7c4af'][j%5]
+ const left=d<0?-9:0
+ box(wall,left,-height,9,height);box('#785550',left-.2,-height,9.4,.23)
+ box('#424856',left+.4,-2.5,8.2,2.5)
+ for(let r=4;r<height-1;r+=2.2){
+ for(let z=0;z<4;z++){box('#344a56',left+.6+z*2,-r-1,1.35,1.5);box('#769397',left+.7+z*2,-r-.9,1,.6)}
+ box('#fff0cf',left,-r+.46,9,.2)
+ }
+ box(['#b73926','#096e72','#254580'][j%3],left,-3.6,9,1.15)
+ c.fillStyle='white';c.font='bold .68px Arial';c.textAlign='center'
+ c.fillText(['बुटवल चिया घर','MOMO HOUSE','फूल पसल','गल्ली मोटर्स','BUTWAL MART'][j%5],left+4.5,-2.8)
+ if(j%3===0){box('#594e42',-d,-3,.25,3);oval('#336959',-d,-3.8,1.45,1.8);oval('#699453',-d-.4,-4.2,1,1.2)}
+ c.restore()
+ }
+ }
+ for(const car of cars)if(Math.floor(car.s)===segment&&car.s>pos-1){
+  const [cx,cy,z]=project(car.s)
+  c.save();c.translate(cx+car.l*z,cy);c.scale(z,z);carBody(car.color);c.restore()
+ }
+ for(const [s,l] of cones)if(s===Math.floor(pos+i)&&s!==hit){
+ if(s<pos-2)continue
+ let [cx,cy,q]=project(s);cx+=l*q
+ poly('#ff6027',cx-.35*q,cy,cx,cy-q,cx+.35*q,cy);box('white',cx-.19*q,cy-.54*q,.38*q,.15*q)
+ }
+ }
+ const end=jobs[index]?.[2]??lengthM
+ if(end-pos<150 && end>pos){let [u,t,q]=project(end);box('#ddff6999',u-4*q,t-q,8*q,q);poly('#deff60',u-q,t-4*q,u+q,t-4*q,u,t-3*q)}
+ if(cockpit)cockpitView()
+ else if(config[0]===4){c.save();c.translate(w/2,h*.8);c.scale(h*.19,h*.19);carBody('#2682de');c.restore()}
+ else bike()
+ }else drawWorld()
+ if(festival)return
+ if(roam)return roam.map()
+ m.clearRect(0,0,232,348)
+ const mx=s=>route?116+(west(s)-midWest)*mapScale:180-west(s)*1.55,my=s=>22+s/lengthM*304
+ m.beginPath();for(const [s] of road)m.lineTo(mx(s),my(s))
+ m.lineWidth=10;m.strokeStyle='#89a1a6';m.stroke()
+ for(const s of [0,...jobs.map(j=>j[2]),pos]){
+ m.fillStyle=s===pos?'#deff60':'#fff';m.beginPath();m.arc(mx(s),my(s),s===pos?15:9,0,7);m.fill()
+ }
+}
+const offset=road.map(p=>p[1]),midWest=(Math.min(...offset)+Math.max(...offset))/2,mapScale=180/Math.max(1,Math.max(...offset)-Math.min(...offset))
+// Keep distance, fuel and signal timers independent of the render cadence.
+const tick=1/120
+let remainder=0,last=performance.now(),lastHud=-100
+function resetTiming(){
+ last=performance.now()
+ remainder=0
+}
+function advance(seconds){
+ if(paused||seconds<=0)return
+ // Treat an extended suspension as an interruption, not a teleport.
+ if(seconds>2){
+  if(riding){paused=true;keys={};updateMotor();hud()}
+  remainder=0
+  return
+ }
+ remainder+=seconds
+ const ticks=Math.floor((remainder+1e-10)/tick)
+ remainder-=ticks*tick
+ for(let i=0;i<ticks;i++)step(tick)
+ if(riding&&!walking){
+  clock=(clock+ticks*tick)%480
+  saveTimer+=ticks*tick
+  if(saveTimer>=2){persist();saveTimer=0}
+ }
+}
+document.addEventListener?.('visibilitychange',()=>{
+ resetTiming()
+ if(document.hidden){onblur();persist()}
+})
+let lastPaint=-Infinity
+$('copy22').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('result20').textContent);$('copy22').textContent='Copied'}catch{$('copy22').textContent='Select the result to copy'}
+}
+let sample20=null
+const prior21=readStore('galli-bench21')
+if(typeof prior21==='string')$('result20').textContent='Last test · '+prior21
+globalThis.addEventListener?.('visibilitychange',()=>{if(sample20)sample20.last=0})
+$('test20').onclick=()=>{
+ sample20={elapsed:0,frames:0,slow:0,last:0,mode:''}
+ $('run20').hidden=false;$('run20').textContent='Move to start · 15 s'
+ $('panel').close()
+}
+function measure20(now){
+ const m=sample20
+ if(!m)return
+ if(paused||document.hidden||v<.1){m.last=0;return}
+ const mode=(globalThis.drawWorld?'3D':'2D')+(useLite()?' Lite':' Standard')
+ if(mode!==m.mode){m.mode=mode;m.elapsed=m.frames=m.slow=m.last=0}
+ if(m.last){
+  const gap=now-m.last
+  m.elapsed+=gap;m.frames++;if(gap>50)m.slow++
+ }
+ m.last=now
+ const left=Math.ceil((15000-m.elapsed)/1000)
+ if(left>0){
+  if(m.left!==left)$('run20').textContent=mode+' · '+left+' s moving'
+  m.left=left;return
+ }
+ const report=mode+' · '+(1000*m.frames/m.elapsed).toFixed(1)+' FPS · '+Math.round(100*m.slow/m.frames)+'% frames over 50 ms'
+ const summary='GALLI 22 · '+(/Android/i.test(globalThis.navigator?.userAgent||'')?'Android browser':'Browser')+' · '+report+' · '+innerWidth+'×'+innerHeight+' · '+new Date().toLocaleString()
+ try{localStorage.setItem('galli-bench21',JSON.stringify(summary))}catch{}
+ $('result20').textContent=summary;$('run20').textContent=report;sample20=null
+ setTimeout(()=>{if(!sample20)$('run20').hidden=true},7000)
+}
+function frame(now){
+ if(document.hidden){if(sample20)sample20.last=0;requestAnimationFrame(frame);return}
+ const dt=Math.max(0,(now-last)/1000);last=now
+ advance(dt)
+ updateMotor();if(now-lastHud>80){hud();lastHud=now}
+ const gap=paused?250:!riding&&v===0?48:useLite()?32:0
+ if(now-lastPaint>=gap){lastPaint=now;scene();if(sample20)measure20(now)}
+ requestAnimationFrame(frame)
+}
+if($('welcome').showModal)openMenu(true)
+requestAnimationFrame(frame)
+</script><script src="world.js?v=22"></script></html>

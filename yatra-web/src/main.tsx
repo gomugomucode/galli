@@ -8,18 +8,15 @@ import {
   isRouteErrorResponse,
 } from "react-router-dom";
 import index from "./routes.json";
-import { Content } from "./Content";
 import type { Entry } from "./model";
 import "./base.css";
-const loadLauncher = () => import("./Launcher");
 const screens: Record<
   string,
   () => Promise<{ default: ComponentType<{ nodes: Entry[] }> }>
 > = {
-  home: loadLauncher,
-  pokhara: loadLauncher,
-  contact: () => import("./Contact"),
-  "my-street": () => import("./Street"),
+  home: () => import("./Launcher"),
+  routes: () => import("./RoutesPage"),
+  about: () => import("./About"),
 };
 const routes: Record<
   string,
@@ -35,6 +32,7 @@ async function load() {
     screens[meta.slug]?.(),
   ]);
   if (!response.ok) throw new Error("Could not load this page.");
+  if (!view) throw new Error("Could not load this page.");
   let style = document.querySelector<HTMLLinkElement>("link[data-page]");
   if (style?.getAttribute("href") !== file + ".css") {
     style?.remove();
@@ -56,7 +54,7 @@ async function load() {
   ])
     document.querySelector("meta[" + key + "]")?.setAttribute("content", value);
   return {
-    Page: view?.default ?? Content,
+    Page: view.default,
     nodes: (await response.json()) as Entry[],
   };
 }
@@ -73,7 +71,7 @@ function ErrorPage() {
           ? "Page not found"
           : "Unable to open page"}
       </h1>
-      <a href="/">Return to Yatra</a>{" "}
+      <a href="/">Return to GALLI</a>{" "}
       <button onClick={() => location.reload()}>Try again</button>
     </main>
   );

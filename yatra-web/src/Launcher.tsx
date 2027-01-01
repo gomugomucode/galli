@@ -1,177 +1,27 @@
-﻿import { useState, useRef } from "react";
-import { LazyMotion, domAnimation, m } from "framer-motion";
-import { X } from "lucide-react";
-import { Content } from "./Content";
-import { official, rideLink, type Entry } from "./model";
-const backdrops: Record<string, string> = {
-  day: "/places/img/basantapur-durbar-square-game.webp",
-  gold: "/places/img/patan-durbar-square-game.webp",
-  dusk: "/places/img/boudhanath-game.webp",
-};
-const previews: Record<string, string> = {
-  "view_first.webp": "asan-game",
-  "view_chase.webp": "dharahara-game",
-  "time_day.webp": "basantapur-durbar-square-game",
-  "time_gold.webp": "patan-durbar-square-game",
-  "time_dusk.webp": "boudhanath-game",
-  "c4d7eda0c26229.webp": "kirtipur-game",
-  "5c2cca834f0c13.webp": "swayambhunath-game",
-};
-export default function Launcher({
-  nodes,
-  path,
-}: {
-  nodes: Entry[];
-  path?: string;
-}) {
-  const [time, setTime] = useState("day"),
-    [view, setView] = useState("chase");
-  const [rider, setRider] = useState("he"),
-    [bike, setBike] = useState("classic"),
-    [coffee, setCoffee] = useState(false);
-  const modal = useRef<HTMLDialogElement>(null);
-  const pokhara = (path ?? location.pathname) === "/pokhara/";
-  return (
-    <>
-      <LazyMotion features={domAnimation}>
-        <m.div
-          id="still"
-          initial={false}
-          animate={{ opacity: 1 }}
-          style={{ backgroundImage: "url(" + backdrops[time] + ")" }}
-        />
-      </LazyMotion>
-      <div id="ui">
-        <Content
-          nodes={nodes}
-          edit={(n, p, children) => {
-            const id = n.attrs.id;
-            if (n.tag === "img" && /who_|bike_/.test(n.attrs.src)) return null;
-            if (n.tag === "img" && n.attrs.src.includes("/tex/")) {
-              const filename = n.attrs.src.split("/").pop() || "";
-              p.src =
-                "/places/img/" + (previews[filename] || "asan-game") + "-preview.webp";
-              p.loading = "lazy";
-              p.decoding = "async";
-            }
-            if (id === "title") {
-              p.className = n.attrs.class.replace("wait", "ready");
-              p["data-time"] = time;
-            }
-            if (id === "lword") return <span id={id}>Ready to ride</span>;
-            if (id === "gotxt")
-              return (
-                <p id={id} role="status">
-                  {pokhara ? "Pokhara" : "Kathmandu"}
-                </p>
-              );
-            if (id === "go") {
-              p.disabled = false;
-              p.onClick = () =>
-                location.assign(
-                  rideLink(
-                    location.pathname,
-                    time,
-                    view,
-                    location.hash,
-                    rider,
-                    bike,
-                  ),
-                );
-            }
-            if (id === "exit0")
-              p.onClick = () => location.assign(official + "/bye.html");
-            if (id === "sup0") p.onClick = () => modal.current?.showModal();
-            if (id === "city0")
-              return (
-                <div id="city0">
-                  {children.map((child, i) => (
-                    <span key={i} style={{ display: "contents" }}>
-                      {child}
-                    </span>
-                  ))}
-                </div>
-              );
-            if (
-              n.tag === "button" &&
-              "aria-pressed" in n.attrs &&
-              !n.attrs["data-v"] &&
-              !n.attrs["data-t"]
-            ) {
-              const label = JSON.stringify(n.children);
-              if (label.includes("who_")) {
-                const choice = label.includes("who_she") ? "she" : "he";
-                p["aria-pressed"] = rider === choice;
-                p.onClick = () => setRider(choice);
-                return;
-              }
-              if (label.includes("bike_")) {
-                const choice = label.match(/bike_(\w+)/)?.[1] || "classic";
-                p["aria-pressed"] = bike === choice;
-                p.onClick = () => setBike(choice);
-                return;
-              }
-              const isPokhara = label.includes("Pokhara");
-              p["aria-pressed"] = isPokhara === pokhara;
-              p.onClick = () => location.assign(isPokhara ? "/pokhara/" : "/");
-            }
-            const v = n.attrs["data-v"],
-              t = n.attrs["data-t"];
-            if (t || v) {
-              const active = t ? t === time : v === view;
-              p["aria-pressed"] = active;
-              p.className = "seg vcard" + (active ? " on" : "");
-              p.onClick = () => (t ? setTime(t) : setView(v));
-            }
-            if (
-              n.tag === "button" &&
-              (n.attrs.class === "shut" || n.children.includes("Close"))
-            )
-              p.onClick = () =>
-                document.querySelector("details")?.removeAttribute("open");
-          }}
-        />
-      </div>
-      <dialog ref={modal} className="support-dialog" aria-label="Support Yatra">
-        <button
-          aria-label="Close support"
-          onClick={() => modal.current?.close()}
-        >
-          <X size={20} />
-        </button>
-        <h2>Help us build more</h2>
-        <p>
-          We want to add more areas and places of Nepal. Your support helps us
-          make them.
-        </p>
-        {coffee ? (
-          <p>
-            <a
-              href="https://buymeacoffee.com/yatra"
-              target="_blank"
-              rel="noopener"
-            >
-              Buy Me a Coffee
-            </a>
-          </p>
-        ) : (
-          <p>
-            On your phone, open eSewa and tap Scan &amp; Pay.{" "}
-            <a
-              href={official + "/support/ba2f9f78db03a5.png"}
-              target="_blank"
-              rel="noopener"
-            >
-              Open QR
-            </a>
-          </p>
-        )}
-        <button type="button" onClick={() => setCoffee(!coffee)}>
-          {coffee
-            ? "In Nepal? Pay with eSewa"
-            : "Outside Nepal? Buy Me a Coffee"}
-        </button>
-      </dialog>
-    </>
-  );
+import { ArrowDownRight, ArrowRight, Bike, MapPin, Route, Sparkles } from "lucide-react";
+
+const rides = [
+  { n: "01", title: "City run", from: "Traffic Chowk", to: "Milanchowk", km: "1.59", info: "A quick ride through the heart of Butwal." },
+  { n: "02", title: "Southbound", from: "Milanchowk", to: "Manigram", km: "6.35", info: "Leave the city behind and follow the road south." },
+  { n: "03", title: "The long road", from: "Manigram", to: "Bhairahawa", km: "12.62", info: "Take on the longest delivery route." },
+];
+
+export function SiteHeader() {
+  return <header className="site-head"><a className="wordmark" href="/" aria-label="Galli home">GALLI<span> / BUTWAL</span></a><nav aria-label="Main navigation"><a href="/routes/">Routes</a><a href="/about/">About</a><a className="nav-ride" href="/ride/">Play the game <ArrowRight size={16} /></a></nav></header>;
+}
+
+export function SiteFooter() {
+  return <footer className="site-foot"><a className="wordmark" href="/">GALLI<span> / BUTWAL</span></a><p>A little game about the roads and stories of Butwal.</p><a href="/ride/">Start a ride <ArrowRight size={15} /></a></footer>;
+}
+
+export default function Launcher() {
+  return <><SiteHeader /><main>
+    <section className="hero">
+      <div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> A LOCAL RIDE, BUILT FOR BUTWAL</div><h1>Find your way<br />through <em>Butwal.</em></h1><p className="hero-lede">Ride the streets, make a few deliveries, and meet the people who make this city feel like home.</p><div className="hero-actions"><a className="button-primary" href="/ride/">Take a ride <ArrowRight size={18} /></a><a className="text-link" href="#routes">Explore the routes <ArrowDownRight size={17} /></a></div><div className="hero-note"><Bike size={17} /><span>Free to play · No account needed</span></div></div>
+      <div className="hero-art" aria-label="Illustrated road winding through Butwal"><div className="sun"/><div className="hill hill-back"/><div className="hill hill-front"/><div className="road"><span className="road-line"/></div><div className="art-label label-top"><MapPin size={14}/> BUTWAL, NEPAL</div><div className="art-label label-bottom"><span className="live-dot"/> YOUR NEXT DELIVERY IS WAITING</div><div className="art-stamp">27°42′N<br/>83°28′E</div></div>
+    </section>
+    <section className="route-section" id="routes"><div className="section-heading"><div><div className="eyebrow"><Route size={15}/> PICK A ROAD</div><h2>Three rides.<br/><em>One hometown.</em></h2></div><p>Start with the busy city streets or keep heading south. Every route has deliveries to make along the way.</p></div><div className="route-grid">{rides.map(r=><a className="route-card" href={`/ride/?ride=${Number(r.n)-1}`} key={r.n}><div className="route-top"><span className="route-number">{r.n} / ROUTE</span><span className="route-arrow"><ArrowRight size={18}/></span></div><h3>{r.title}</h3><p className="route-blurb">{r.info}</p><div className="route-path"><span>{r.from}</span><span className="path-line"/><span>{r.to}</span></div><div className="route-distance"><strong>{r.km}</strong><span>km</span></div></a>)}</div><div className="section-bottom"><span>3 deliveries on each route</span><a href="/ride/">See you out there <ArrowRight size={15}/></a></div></section>
+    <section className="story-band"><div className="story-mark"><Sparkles size={20}/><span>THE CITY, IN THE DETAILS</span></div><div><h2>More than a ride.</h2><p>Stop for a delivery. Talk with a local. Pick up a story about Butwal, from the old market lanes to Jitgadhi.</p></div><a className="button-light" href="/about/">Get to know GALLI <ArrowRight size={16}/></a></section>
+    <section className="last-call"><span className="eyebrow">THE ROAD IS OPEN</span><h2>Ready when<br/><em>you are.</em></h2><a className="button-primary" href="/ride/">Start playing <ArrowRight size={17}/></a></section>
+  </main><SiteFooter/></>;
 }

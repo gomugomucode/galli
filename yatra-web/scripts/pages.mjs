@@ -1,5 +1,6 @@
 ﻿import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { rm } from "node:fs/promises";
 import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -7,13 +8,11 @@ const vite = await createServer({
   server: { middlewareMode: true },
   appType: "custom",
 });
-const { Content } = await vite.ssrLoadModule("/src/Content.tsx");
 const screens = {};
 for (const [slug, component] of Object.entries({
   home: "Launcher",
-  pokhara: "Launcher",
-  contact: "Contact",
-  "my-street": "Street",
+  routes: "RoutesPage",
+  about: "About",
 })) {
   screens[slug] = (
     await vite.ssrLoadModule("/src/" + component + ".tsx")
@@ -21,14 +20,13 @@ for (const [slug, component] of Object.entries({
 }
 const index = await readFile("dist/index.html", "utf8"),
   routes = JSON.parse(await readFile("src/routes.json", "utf8"));
+await Promise.all(["dist/content", "dist/places", "dist/fonts"].map((p) => rm(p, { recursive: true, force: true })));
 const escape = (s) =>
   s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-const origin = process.env.SITE_ORIGIN || "https://yatrakathmandu.com";
+const origin = process.env.SITE_ORIGIN || "https://galli-puce.vercel.app";
 for (const [url, meta] of Object.entries(routes)) {
   const file = "dist" + url + (url.endsWith("/") ? "index.html" : "");
-  const preload = ["home", "pokhara"].includes(meta.slug)
-    ? '<link rel="preload" as="image" href="/places/img/basantapur-durbar-square-game.webp">'
-    : "";
+  const preload = "";
   const tags =
     preload +
     '<link rel="canonical" href="' +
@@ -49,8 +47,14 @@ for (const [url, meta] of Object.entries(routes)) {
   const nodes = JSON.parse(
     await readFile("public/content/" + meta.slug + ".json", "utf8"),
   );
+  await mkdir("dist/content", { recursive: true });
+  await writeFile("dist/content/" + meta.slug + ".json", JSON.stringify(nodes));
+  await writeFile(
+    "dist/content/" + meta.slug + ".css",
+    await readFile("public/content/" + meta.slug + ".css", "utf8"),
+  );
   const initial = renderToString(
-    createElement(screens[meta.slug] || Content, { nodes, path: url }),
+    createElement(screens[meta.slug], { nodes, path: url }),
   );
   const html = index
     .replace(

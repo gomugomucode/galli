@@ -1,7 +1,7 @@
 {
-    "name":  "yatra-web",
+    "name":  "galli-butwal",
     "version":  "1.0.0",
-    "description":  "React frontend for Yatra Kathmandu",
+    "description":  "GALLI Butwal Dispatch website",
     "scripts":  {
                     "test":  "vitest run",
                     "dev":  "vite",
