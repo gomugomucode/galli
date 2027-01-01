@@ -71,15 +71,16 @@ test("start a 3D ride and change landmarks from the map", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("free look persists, recenters and accepts touch", async ({page}) => {
+test("mouse hover without clicking rotates, recenters and accepts touch", async ({page}) => {
   test.setTimeout(60000);
   await page.goto("/ride/");
   await page.click("#startPlace");
   const center = page.locator("#centerView");
   await page.mouse.move(500, 330);
-  await page.mouse.down();
+  await page.keyboard.press("Home");
+  await expect(center).toBeHidden();
   await page.mouse.move(800, 400, {steps: 5});
-  await page.mouse.up();
+
   await expect(center).toBeVisible();
   await page.keyboard.press("Home");
   await expect(center).toBeHidden();

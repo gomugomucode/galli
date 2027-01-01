@@ -55,7 +55,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #mapTools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #mapTools button{padding:9px 11px}
 #nav{gap:4px}#nav small{font-size:10px}
-#gl{touch-action:none;cursor:grab}
+#gl{touch-action:none;cursor:crosshair}
 #gl:active{cursor:grabbing}
 #centerView{position:absolute;right:3%;bottom:148px;padding:8px 12px;font-size:12px}
 @media(max-width:650px){#centerView{bottom:116px}}
@@ -108,7 +108,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <h1 id="brand">GALLI</h1><p>Ride through Butwal · बुटवल</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
 <div id="startPlaces" hidden><label>Explore in 3D<select id="destination"></select></label><button id="startPlace">Start free ride →</button><hr></div><button id="enterRide">Enter game →</button>
-<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Drag to look around · Home to recenter</footer>
+<footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Move mouse or swipe to look around · Home to recenter</footer>
 </dialog>
 <output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
@@ -1024,4 +1024,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="world.js?v=28"></script></html>
+</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="world.js?v=29"></script></html>

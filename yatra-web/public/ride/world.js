@@ -768,8 +768,20 @@
   ball(body,black,0,1.674,.009,.12,.091,.136)
   ball(body,skin,0,1.575,-.132,.022,.034,.024)
   if(i%3===1)ball(body,black,0,1.55,.101,.109,.175,.077)
-  if(i%4===0)ball(body,0x53372a,0,1.16,.155,.175,.238,.098)
+  if(i%4===0){
+   ball(body,0x53372a,0,1.16,.155,.175,.238,.098)
+   ball(body,0x865438,0,1.08,.218,.143,.097,.048)
+   for(const d of [-1,1])pipe(body,0x382d28,.021,[d*.13,1.38,.09],[d*.16,1.09,-.108])
+  }
+  if(i%3===1){
+   const scarf=i%2?0xf1bb67:0xab304a
+   ball(body,scarf,0,1.375,0,.189,.073,.151)
+   ball(body,scarf,.113,1.114,-.117,.057,.279,.034).rotation.z=.14
+  }else if(i%5===2){
+   part(body,0x763432,0,1.73,.015,.132,.118,.14,limb19).rotation.z=.1
+  }
   for(const d of [-1,1]){
+   ball(body,skin,d*.111,1.58,0,.018,.033,.024)
    ball(body,black,d*.045,1.609,-.127,.012,.008,.008)
    const leg=group(body);leg.position.set(.098*d,.845,0);legs.push(leg)
    part(leg,pants,0,-.197,0,.091,.415,.099,limb19).rotation.z=Math.PI
@@ -992,11 +1004,38 @@
   part(bike,coat,0,1.1,.04,.24,.37,.18,sphere).rotation.x=-.21
   part(bike,black,0,1.57,-.06,.166,.19,.18,sphere)
   part(bike,0x455966,0,1.58,-.19,.15,.093,.075,sphere)
+  // Mudguards, fork, exhaust, helmet trim and rear carrier.
+  for(const z of [-.63,.63]){
+   mesh(bike,new T.TorusGeometry(.253,.027,6,20),black,0,.29,z).rotation.y=Math.PI/2
+   pipe(bike,black,.064,[-.103,.29,z],[.103,.29,z])
+  }
+  part(bike,coat,0,.604,-.62,.137,.045,.266,oval19)
+  part(bike,black,0,.565,.685,.18,.23,.075).rotation.x=-.23
+  part(bike,0x991d24,0,.58,.743,.166,.094,.02)
+  pipe(bike,metal,.056,[.182,.32,.1],[.21,.4,.81])
+  pipe(bike,black,.041,[.21,.4,.81],[.21,.41,.844])
+  part(bike,metal,0,.99,-.46,.68,.032,.032)
+  part(bike,0xf1d9ac,0,1.61,-.056,.032,.162,.181,oval19)
+  part(bike,coat,0,1.32,-.052,.237,.101,.139,oval19)
+  for(const d of [-1,1]){
+   part(bike,black,d*.232,.293,.061,.064,.048,.135,oval19)
+   part(bike,black,d*.32,.99,-.46,.061,.059,.085,oval19)
+   part(bike,amber,d*.15,.715,.716,.042,.027,.035,oval19)
+  }
+  if(coat!==0x976526)part(bike,0x302d30,0,1.134,.211,.169,.207,.089,oval19)
   batchStatic(bike)
   bike.traverse(o=>{if(o.isMesh)o.castShadow=true})
-  commuters.push(bike,bike.clone(),bike.clone(),bike.clone())
+  commuters.push(bike,bike.clone(),bike.clone(),bike.clone(),bike.clone(),bike.clone())
  }
- const traffic=cars.map(car=>{
+ // Taper the roof and rake the windscreen of compact city cars.
+ const cabin=new T.BoxGeometry(1.68,.49,2.54)
+ const cabinPoints=cabin.attributes.position
+ for(let i=0;i<cabinPoints.count;i++)if(cabinPoints.getY(i)>0){
+  cabinPoints.setX(i,cabinPoints.getX(i)*.88)
+  cabinPoints.setZ(i,cabinPoints.getZ(i)*.66+.11)
+ }
+ cabin.computeVertexNormals()
+ const traffic=cars.map((car,index)=>{
   const g=group(city)
   if(car.kind){
    const bus=car.kind===1,L=bus?7:2.65,W=bus?2.28:1.37
@@ -1022,24 +1061,48 @@
     part(g,black,d*(W*.5+.08),1.65,-L*.46,.16,.28,.12)
     part(g,0xffefc7,d*W*.36,.58,-L/2-.045,.27,.13,.04)
    }
+   for(const d of [-1,1]){
+    part(g,metal,d*W*.498,1.25,0,.035,.042,L)
+    for(const end of [-1,1])if(bus||end>0){
+     const z=end*L*.31
+     pipe(g,metal,.2,[d*W*.519,.34,z],[d*W*.535,.34,z])
+     pipe(g,black,.08,[d*W*.535,.34,z],[d*W*.54,.34,z])
+    }
+    if(bus){
+     part(g,0x214567,d*W*.502,.62,0,.05,.21,L)
+     part(g,black,d*.91,1.45,-L/2-.058,.026,.61,.032).rotation.z=d*.42
+     pipe(g,black,.022,[d*W*.45,1.89,-L*.46],[d*(W*.5+.1),1.77,-L*.46])
+    }
+   }
    part(g,metal,0,.34,L*.5,W,.11,.12)
    if(!bus)pipe(g,black,.31,[-.1,.31,-1],[.1,.31,-1])
    const board=texture(256,64,p=>{p.fillStyle='#173535';p.fillRect(0,0,256,64);p.fillStyle='#fff4ce';p.font='bold 38px sans-serif';p.textAlign='center';p.fillText(bus?'बुटवल बस':'टेम्पो',128,46)})
    mesh(g,new T.PlaneGeometry(W*.79,.4),new T.MeshBasicMaterial({map:board}),0,1.56,L*.5+.02)
+   if(bus)mesh(g,new T.PlaneGeometry(1.33,.225),new T.MeshBasicMaterial({map:board}),0,1.873,-L*.5-.074).rotation.y=Math.PI
+   batchStatic(g)
    return g
   }
-  part(g,car.color,0,.66,0,1.8,.78,3.7)
-  part(g,0x273f51,0,1.22,0,1.62,.54,2.28)
-  part(g,car.color,0,1.51,0,1.68,.09,2.35)
+  const finish=[0xdeddd7,0x63717b,0xb1babf,0x872f2a][index%4]
+  part(g,finish,0,.66,0,1.8,.73,3.7)
+  mesh(g,cabin,0x263945,0,1.26,.1)
+  part(g,finish,0,1.51,.21,1.5,.075,1.71)
+  part(g,black,0,.69,-1.86,.81,.22,.05)
+  part(g,metal,0,.74,-1.89,.76,.033,.026)
+  part(g,black,0,.387,-1.857,1.67,.095,.045)
+  part(g,0x9b2223,0,.51,-1.89,.47,.133,.018)
   for(const d of [-1,1]){
    part(g,0xfff2cf,d*.63,.83,-1.86,.44,.16,.055)
-   part(g,car.color,d*.81,1.23,.05,.065,.53,.085)
+   part(g,black,d*.8,1.25,.19,.054,.51,.105).rotation.z=d*.2
+   for(const z of [-1.15,1.15]){
+    pipe(g,metal,.202,[d*.939,.35,z],[d*.958,.35,z])
+    pipe(g,black,.09,[d*.958,.35,z],[d*.962,.35,z])
+    part(g,metal,d*.91,.93,z*.42,.023,.032,.184)
+   }
    part(g,black,d*.93,1.15,-.93,.23,.12,.13)
-   part(g,metal,d*.94,.35,1.15,.4,.055,.4,new T.CylinderGeometry(.5,.5,1,12)).rotation.z=Math.PI/2
    part(g,red,d*.66,.84,1.86,.41,.18,.04)
    for(const z of [-1.15,1.15])pipe(g,black,.34,[d*.7,.35,z],[d*.94,.35,z])
   }
-  part(g,0xffffff,0,.55,1.86,.48,.16,.03);return g
+  part(g,0xffffff,0,.55,1.86,.48,.16,.03);batchStatic(g);return g
  })
  const stops3d=controls.map(([s,type])=>{
   const g=group(city);g.position.copy(at(s+4));g.rotation.y=yaw(s)
@@ -1358,6 +1421,22 @@
  // CC0 models https://tevy.dev/models/ — pinned v1, loaded on demand.
  const models=['cruiser-motorcycle','dirt-bike','sport-motorcycle']
  const hd=group(city),cache=[],pending=new Set()
+ // Rear mudguard, local registration and running lights follow the active axle.
+ const rearKit=group(hd)
+ part(rearKit,black,0,0,0,.261,.162,.034)
+ mesh(rearKit,new T.PlaneGeometry(.235,.129),new T.MeshBasicMaterial({map:plate}),0,0,-.019).rotation.y=Math.PI
+ part(rearKit,tail.material,0,.102,0,.19,.045,.04)
+ for(const side of [-1,1]){
+  part(rearKit,black,side*.134,.073,.012,.104,.018,.018)
+  part(rearKit,amber,side*.185,.073,.012,.037,.023,.029,oval19)
+ }
+ const pack=group(hd)
+ part(pack,0x312b29,0,0,0,.178,.222,.092,sphere)
+ part(pack,0x655441,0,-.033,-.049,.161,.164,.066,sphere)
+ part(pack,0x282627,0,-.074,-.099,.129,.082,.028,sphere)
+ part(pack,0xbdae8c,0,-.041,-.126,.177,.014,.007)
+ for(const d of [-1,1])part(pack,black,d*.114,.08,.045,.038,.134,.062,oval19)
+ const neckPoint=new V()
  let human,loaderPromise,activeBike
  async function makeLoader(){
  const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'
@@ -1395,7 +1474,7 @@
    const b=w.body
    model.position.copy(b.position);model.position.y=.07
    model.rotation.y=b.rotation.y+Math.PI
-   if(!paused)mixer.update(dt)
+   if(!paused)mixer.update(dt*(1+.06*i))
    b.visible=false;w.imported=true;count++
   })
   const label=$('people20'),status=count+' imported pedestrians nearby · '+mapped20.length+' mapped Market galli buildings'
@@ -1488,6 +1567,9 @@
   hd.position.copy(origin);hd.position.y+=bounce
   hd.rotation.set(-pitch,angle-lean*.1+Math.PI,lean*.26,'YXZ')
   const {bones:b,person,axles}=bike
+  rearKit.position.set(0,[.65,.86,.79][i],axles[1].z-axles[1].r-.018)
+  rearKit.rotation.x=.15
+  pack.visible=rearKit.visible=!cockpit
   b.head.scale.setScalar(cockpit?.001:1)
   axles.forEach(({w,y,r,z,q},j)=>{
    w.position.y=y+unsprung[j]-bounce-z*Math.sin(pitch)
@@ -1496,7 +1578,12 @@
   const leanForward=[.18,.29,.68][i]+v*.002-loadShift*.007
   person.position.set(0,[-.105,.055,-.028][i],[-.245,-.13,-.19][i])
   b.spine.rotation.set(leanForward,0,-lean*.12)
-  b.neck.rotation.set(-leanForward*.78,lean*.36,0)
+  b.neck.rotation.set(-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+clamp(-lookX*.27,-.52,.52),0)
+  hd.worldToLocal(b.neck.getWorldPosition(neckPoint))
+  pack.position.copy(neckPoint)
+  pack.position.y-=.193*Math.cos(leanForward)-.17*Math.sin(leanForward)
+  pack.position.z-=.127*Math.cos(leanForward)+.193*Math.sin(leanForward)
+  pack.rotation.set(leanForward,0,-lean*.12)
   for(const side of ['L','R']){
    const d=side==='L'?1:-1,down=side==='L'?foot:0
    const target=new V(d*[.357,.349,.286][i],[1.124,1.224,.887][i],[.115,.212,.336][i]).sub(person.position)
@@ -1561,8 +1648,15 @@
   gaze={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
  canvas.onpointermove=e=>{
-  if(gaze?.id!==e.pointerId||paused)return
+  if(paused||canvas.hidden||document.querySelector('dialog[open]'))return
   const sensitivity=Math.PI/Math.max(260,canvas.clientWidth*.56)
+  // Mouse hover rotates freely. Touch and pen require a captured contact.
+  if(e.pointerType==='mouse'&&!gaze){
+   if(e.buttons===0&&(e.movementX||e.movementY))
+    rotateView(e.movementX*sensitivity,e.movementY*.004)
+   return
+  }
+  if(gaze?.id!==e.pointerId)return
   rotateView((e.clientX-gaze.x)*sensitivity,(e.clientY-gaze.y)*.005)
   gaze.x=e.clientX;gaze.y=e.clientY
  }
@@ -1643,9 +1737,22 @@
   let pedestrian=0
   for(const {body,legs,arms,knees,start,side} of walkers){
    const n=pedestrian++
-   const streetPerson=roam&&n<12&&globalThis.cityGuide?.along(18+n*102+Math.sin(walkTime*.14+n)*8,n%2?5:-5)
-   const p=streetPerson&&Math.hypot(streetPerson.u-roam.u,streetPerson.z-z)<80?
-    {x:streetPerson.u-Math.cos(streetPerson.angle)*2.39,z:streetPerson.z-Math.sin(streetPerson.angle)*2.39,yaw:streetPerson.angle+Math.PI/2,seed:n}:quarter.visible&&crowd[n]
+   // Walk along pavements in both directions, with independent stride lengths.
+   const direction=n%4<2?1:-1
+   const pace=1.08+.09*(n%5)
+   const pathDistance=10+Math.floor(n/2)*97+(n%2)*8+direction*walkTime*pace
+   const sidewalk=roam&&globalThis.cityGuide?.along(pathDistance,side*(4.77+n%3*.19))
+   if(sidewalk&&Math.hypot(sidewalk.u-roam.u,sidewalk.z-z)<80){
+    const phase=walkTime*pace*4.58+n,step=Math.sin(phase)
+    body.visible=true
+    body.position.set(sidewalk.u,.087+.024*Math.abs(step),-sidewalk.z)
+    body.rotation.set(0,sidewalk.angle+(direction<0?Math.PI:0)+.045*step,.025*step,'YXZ')
+    bend19(knees,Math.cos(phase))
+    legs[0].rotation.x=.43*step;legs[1].rotation.x=-.43*step
+    arms[0].rotation.x=-.32*step;arms[1].rotation.x=.32*step
+    continue
+   }
+   const p=quarter.visible&&crowd[n]
    if(p){
     const time=walkTime*.57+p.seed,step=Math.sin(time)*2.45
     const dx=Math.cos(p.yaw),dz=Math.sin(p.yaw),swing=Math.cos(time)*Math.sin(step*4)
@@ -1675,9 +1782,9 @@
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   commuters.forEach((g,i)=>{
    const dir=i%2?-1:1
-   const p=roam&&globalThis.cityGuide?.along(12+i*91+dir*walkTime*9.6,-dir*(.57+.11*Math.sin(walkTime+i)))
+   const p=roam&&globalThis.cityGuide?.along(12+i*61+dir*walkTime*9.6,-dir*(.57+.11*Math.sin(walkTime+i)))
    g.visible=!!p&&Math.hypot(p.u-roam.u,p.z-z)<105
-   if(g.visible){g.position.set(p.u,.07,-p.z);g.rotation.y=p.angle+(dir<0?Math.PI:0)}
+   if(g.visible){g.position.set(p.u,.07,-p.z);g.rotation.y=p.angle+(dir<0?Math.PI:0);g.rotation.z=.026*Math.sin(walkTime+i)}
   })
   traffic.forEach((g,i)=>{
    if(roam&&globalThis.cityGuide){
@@ -1775,7 +1882,7 @@
   beam.position.z=driving?-2.05:hd.visible?.94:-.86
   shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
-  const back=cockpit ? .18 : driving?6.3:3.48
+  const back=cockpit ? .18 : driving?6.3:3.98
   if(roam){
    const pan=(roam.pan||0)*Math.max(0,1-roam.distance/5)
    const facing=new V(-Math.sin(angle+pan),0,-Math.cos(angle+pan))
