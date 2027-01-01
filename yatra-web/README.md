@@ -33,6 +33,13 @@ Photo credits for the 3D ride (WebP conversions and in-game texture crops retain
 
 ### Central Butwal free ride
 
+Use Explore in 3D or the map to select Tinau Bridge (Mahendra Highway), Tinau Bridge North, Jitgadhi Fort or Siddhababa Temple. The extended city data contains 884 road segments and 1,988 additional outlines from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The bridges follow ways 27032646 and 631636329. Siddhababa uses node 9796811406. The fort is placed near the published location of the fort photograph. Heights, materials, spans of water, surrounding terrain and structures are approximate.
+
+These photographs were converted to WebP and sampled for the game. Adapted textures retain the respective licenses.
+
+- [Butwal city by Pravin.sharma.758](https://commons.wikimedia.org/wiki/File:Butwal_city.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Shop and balcony samples repeat across buildings.
+- [Jitgadi Fort by SNOW 977](https://commons.wikimedia.org/wiki/File:Jitgadi_Fort.png) and [Siddha Baba Temple by Vedasamrata](https://commons.wikimedia.org/wiki/File:IMG._Siddha_Baba_Temple.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Masonry, earth, roof and cliff samples.
+
 The [central corridor dataset](/ride/city.json) adds 4,353 building outlines grouped into 100 m cells, 1,127 road segment records before deduplication, and five bilingual map points. Derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the OSM map API, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coverage was sampled between 27.684–27.707 N and 83.462–83.468 E. Geometry uses the same west/south origin as blocks.json. Junctions in free ride use mapped points. Legacy delivery missions retain their original endpoints and distances.
 
 Use M to search destinations, highlight a road route or jump to the selected stop. The map estimates routes for gameplay with undirected edges and rounded junction coordinates. It ignores legal access, one-way restrictions and grade separation. Traffic and vendors are illustrative. There is no collision simulation for ambient free-ride traffic. The temple models, skyline, trees, curb placement and signs are artistic approximations.

@@ -2,6 +2,17 @@
 function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,iron,cement,fronts,shops,data}){
  const cache=new Map(),tiles=data.tiles
  const wall=facades
+ const bazaar=new T.TextureLoader().load('bazaar.webp')
+ bazaar.colorSpace=T.SRGBColorSpace;bazaar.anisotropy=8
+ const retail=new T.MeshLambertMaterial({map:bazaar,emissiveMap:bazaar,emissive:0xffffff,emissiveIntensity:.27})
+ // Rectify tilted sides with independent UV coordinates for each corner.
+ function bay(left,right,top,end,bottom,base){
+  const geo=new T.PlaneGeometry(1,1),uv=geo.attributes.uv
+  ;[[left,top],[right,end],[left,bottom],[right,base]].forEach(([x,y],i)=>uv.setXY(i,x/2048,1-(320+y)/1536))
+  return geo
+ }
+ const shopsPhoto=[bay(112,312,310,291,446,416),bay(788,880,263,252,355,347),bay(936,1043,245,229,332,320),bay(1085,1157,223,211,312,298),bay(1215,1285,202,195,284,280)]
+ const flatsPhoto=[bay(755,922,157,147,253,236),bay(938,1084,136,130,231,214),bay(1103,1213,124,123,211,203),bay(1255,1334,121,112,199,196)]
  const roofs=new T.MeshLambertMaterial({color:0x948675,side:T.DoubleSide})
  const shade=new T.MeshBasicMaterial({color:0x503723,transparent:true,opacity:.21,depthWrite:false})
  const tank=new T.CylinderGeometry(.57,.54,1.24,10)
@@ -28,7 +39,17 @@ function butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,
     const count=Math.ceil(L/6)
     for(let j=0;j<count;j++){
      const a=(j-(count-1)/2)*L/count
-     mesh(face,fronts[(id+i+j)%12],fronts.mat,a,1.54,.06).scale.set(L/count-.1,3,1)
+     const variant=id+i+j,span=L/count
+     if(variant%3){
+      mesh(face,shopsPhoto[variant%5],retail,a,1.55,.09).scale.set(span-.08,3.08,1)
+      part(face,[0x37554d,0x993b2d,0x294c62,0xb99558][variant%4],a,2.32,.62,span,.09,1.24).rotation.x=.15
+      part(face,cement,a-span/2,1.55,.12,.16,3.1,.25)
+      part(face,0x726960,a,.12,.35,span,.21,.7)
+     }else mesh(face,fronts[variant%12],fronts.mat,a,1.54,.06).scale.set(span-.1,3,1)
+     if(id%4!==0)for(let level=1;level<floors;level++){
+      mesh(face,flatsPhoto[(id+i+level%2)%4],retail,a,level*3.2+1.6,.065).scale.set(span,3.2,1)
+      if(level>1)part(face,cement,a,level*3.2,.19,span,.14,.42)
+     }
     }
     part(face,cement,0,3.18,.36,L,.17,.78)
     part(face,iron,0,4.05,.71,L,.065,.06)

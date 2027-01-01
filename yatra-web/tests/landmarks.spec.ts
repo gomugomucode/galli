@@ -1,6 +1,31 @@
 import { expect, test } from "@playwright/test";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+test("Tinau crossings, fort and temple have routes and playable starts", async ({page}) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("response", r => {
+    if (r.url().includes("/ride/") && r.status() >= 400) errors.push(r.url());
+  });
+  await page.goto("/ride/");
+  await page.click("#startPlace");
+  for (const name of ["Tinau Bridge", "Tinau Bridge North", "Jitgadhi Fort", "Siddhababa Temple"]) {
+    await page.click("#nav");
+    await page.fill("#findPlace", name);
+    await page.locator("#nearby").selectOption({index:0});
+    await page.click("#guideTo");
+    await expect(page.locator("#routeHint")).toContainText(name);
+    await page.click("#nav");
+    await page.selectOption("#stops3d",{label:name});
+    await expect(page.locator("#south")).toHaveText(name);
+    await page.click("#cruise");
+    await expect(page.locator("#name")).toHaveText(/[1-9]\d* m explored/);
+    await page.click("#nav");
+    await page.selectOption("#stops3d",{label:"Traffic Chowk"});
+  }
+  expect(errors).toEqual([]);
+});
 test("Butwal map search, directions and mobile free ride", async ({page}) => {
   test.setTimeout(60000);
   const errors: string[] = [];
