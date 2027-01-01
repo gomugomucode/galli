@@ -26,6 +26,18 @@ Road and building data are derived from © OpenStreetMap contributors under ODbL
 
 ## Verify
 
+### Central Butwal free ride
+
+The [central corridor dataset](/ride/city.json) adds 4,353 building outlines grouped into 100 m cells, 1,127 road segment records before deduplication, and five bilingual map points. Derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the OSM map API, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Coverage was sampled between 27.684–27.707 N and 83.462–83.468 E. Geometry uses the same west/south origin as blocks.json. Junctions in free ride use mapped points. Legacy delivery missions retain their original endpoints and distances.
+
+Use M to search destinations, highlight a road route or jump to the selected stop. The map estimates routes for gameplay with undirected edges and rounded junction coordinates. It ignores legal access, one-way restrictions and grade separation. Traffic and vendors are illustrative. There is no collision simulation for ambient free-ride traffic. The temple models, skyline, trees, curb placement and signs are artistic approximations.
+
+Use W to accelerate, R while moving for a wheelie, and X with A or D for a drift on motorcycles in Free Ride. Touch buttons offer the same controls. The Garage stores a rider colour choice on this device. The HD model uses a whole-model tint.
+
+On the Butwal route, wait for WebGL to load, choose a place under Explore in 3D and select Start free ride. The map offers the same destinations. Use Back to jobs to resume deliveries.
+
+The [building outlines](/ride/blocks.json) and [road and river data](/ride/lanes17.json) are derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The four focus areas cover Kalika Cinema Hall, Aasish Church, the Survey Office and Shree Kanti Secondary School. Coordinates are metres west and south of 27.699877 N, 83.465880 E. Building records contain the way ID, levels (0 if unknown), outline and a null façade slot. Road records contain two endpoints and estimated half-width. Surrounding scenery outside mapped coverage, façades, missing heights and river widths are illustrative.
+
 ```sh
 npm run lint
 npm test

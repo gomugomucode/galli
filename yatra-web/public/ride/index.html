@@ -74,10 +74,11 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 #talk16,#bye16{background:#deff60;color:#13292f}
 #localTitle{margin-top:12px}#localNepali{font-size:19px}#reply16{color:#deff60}
 @media(max-height:480px){#job{max-height:calc(100dvh - 160px)}}
+#south{max-width:110px;overflow-wrap:anywhere}@media(max-width:650px){#south{max-width:76px}}#startPlace{width:100%;color:#deff60}#welcome{max-height:94dvh;overflow:auto}#welcome hr{border:0;border-top:1px solid #ffffff30;margin:16px 0}#stops3d{max-width:95%}#guidePanel:not([hidden]){display:grid;gap:6px;margin-bottom:10px}#guidePanel :is(input,select){width:100%;max-width:100%;padding:9px;background:#213944;color:white;border:1px solid #779197;border-radius:6px}#guideTo{background:#deff60;color:#142323}#directions{color:#deff60;max-width:190px;font-size:12px}#guidePanel button{padding:8px}#guideStatus{letter-spacing:0}#atlasDialog:has(#guidePanel:not([hidden])) #routeSheet{height:clamp(125px,calc(90dvh - 375px),410px)}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
-<section id="job"><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><button id="explore" hidden>Free ride</button><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></section>
+<section id="job"><div hidden id="directions"><span id="routeHint"></span> <button id="endGuide" aria-label="Stop directions">×</button></div><small id="stage"></small><h2 id="name"></h2><div id="tip"></div><button id="action"></button><small id="meter"></small><button id="service" hidden></button><div hidden id="stunts"><button data-k="r">Wheelie · R</button> <button data-k="x">Drift · X</button></div><button id="explore" hidden>Free ride</button><button id="talk16" hidden>Talk · F</button><button id="walk16" hidden>Walk · E</button><button id="tour16" hidden>Jitgadhi festival</button><button id="storyBtn">Butwal stories</button></section>
 <dialog id="storyBook" aria-labelledby="subject">
 <button id="bookClose" aria-label="Close stories">×</button><small id="chapter"></small>
 <h2 id="subject"></h2><p id="storyNP" lang="ne"></p><p id="storyEN"></p>
@@ -87,7 +88,7 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <button id="nav" aria-label="Open route map" aria-haspopup="dialog"><span id="north">Traffic Chowk</span><canvas id="map" width="232" height="348"></canvas><span id="south">Milanchowk</span><small>MAP ↗</small></button>
 <dialog id="atlasDialog" aria-labelledby="routeTitle"><button id="closeAtlas" aria-label="Close map">×</button><small>GALLI / ROUTE</small><h2 id="routeTitle"></h2><div id="routeInfo"></div>
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
-<div id="mapTools"><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
+<section id="guidePanel" hidden><input type="search" id="findPlace" placeholder="Find a place · ठाउँ खोज्नुहोस्" aria-label="Find a place"><select id="nearby" aria-label="Nearby places"></select><div><button id="guideTo">Ride there</button> <button id="jumpTo">Start here</button></div><small id="guideStatus" role="status"></small></section><div id="mapTools"><select hidden id="stops3d" aria-label="Jump to a Butwal landmark"></select><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
 <aside><button id="mode" disabled>Loading 3D</button><button id="view">Cockpit</button><button id="sound">Sound off</button><button id="horn">Horn</button></aside>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
@@ -97,14 +98,14 @@ select{max-width:66%;padding:9px;background:#263e48;color:white;border:1px solid
 <a href="https://commons.wikimedia.org/wiki/File:Butwal.jpg" target="_blank" rel="noopener" style="color:#aff4ff;display:block;margin:10px 0">Butwal evening photo ↗</a><button id="bye16">फेरि भेटौँला · Close</button></dialog>
 <dialog id="welcome" aria-labelledby="brand">
 <button id="dismiss" aria-label="Close menu">×</button><small>BUTWAL / NEPAL</small>
-<h1 id="brand">GALLI</h1><p>Building quiet now so the results speak loud later.</p>
+<h1 id="brand">GALLI</h1><p>Ride through Butwal · बुटवल</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
-<button id="enterRide">Enter game →</button>
+<div id="startPlaces" hidden><label>Explore in 3D<select id="destination"></select></label><button id="startPlace">Start free ride →</button><hr></div><button id="enterRide">Enter game →</button>
 <footer>W / S · Ride & brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories</footer>
 </dialog>
 <output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
-<label>Vehicle<select id="vehicle"><option>Street cruiser</option><option>Trail bike</option><option>Sport bike</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
+<label>Rider jacket<select id="jacketPick"><option>Ocean blue</option><option>Brick red</option><option>Mustard</option><option>Forest green</option></select></label><label>Vehicle<select id="vehicle"><option>Street cruiser</option><option>Trail bike</option><option>Sport bike</option><option>City scooter · Mint</option><option>Hatchback · Blue</option></select></label>
 <label>Time<select id="timePick"><option>Auto · 8 min cycle</option><option>Day</option><option>Sunset</option><option>Night</option></select></label>
 <label>Weather<select id="weatherPick"><option>Clear</option><option>Rain</option><option>Fog</option></select></label>
 <label>Headlight<select id="lightPick"><option>Automatic</option><option>On</option><option>Off</option></select></label>
@@ -270,6 +271,7 @@ const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return 
 let graphics=clampChoice(readStore('galli-graphics'),2)
 function useLite(){return graphics===1||graphics===0&&((globalThis.navigator?.hardwareConcurrency??8)<=4||(globalThis.navigator?.deviceMemory??8)<=4||innerWidth<700)}
 const options=['vehicle','timePick','weatherPick','lightPick']
+let jacketIndex=clampChoice(readStore('galli-jacket'),3)
 let config=options.map((_,i)=>clampChoice(readStore('galli-options')?.[i],i===0?4:i===1?3:2))
 function clampChoice(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
 let fuel=100,wait=0,stopType='',lastStop=-1
@@ -322,6 +324,7 @@ function restore(){
 let priorPause=false
 $('garage').onclick=()=>{
  priorPause=paused;paused=true;keys={};updateMotor()
+ $('jacketPick').selectedIndex=jacketIndex
  $('graphics').selectedIndex=graphics
  $('routePick').selectedIndex=route
  options.forEach((id,i)=>$(id).selectedIndex=config[i])
@@ -333,6 +336,8 @@ $('apply').onclick=()=>{
  graphics=$('graphics').selectedIndex
  try{localStorage.setItem('galli-graphics',graphics)}catch{}
  config=options.map(id=>$(id).selectedIndex)
+ jacketIndex=$('jacketPick').selectedIndex
+ try{localStorage.setItem('galli-jacket',String(jacketIndex))}catch{}
  const pick=$('routePick').selectedIndex
  persist();$('panel').close()
  if(route!==pick)location.search='?ride='+pick
@@ -526,6 +531,7 @@ $('bye16').onclick=()=>$('chat16').close()
 $('chat16').onclose=()=>{if(!$('voice17').hidden)window.speechSynthesis?.cancel();paused=false;keys={};resetTiming();syncMarket();hud()}
 
 function hud(){
+ $('stunts').hidden=!roam||walking||config[0]>2
  if(walking){walkHud();return}
  const [title,place,end,pay]=jobs[index]||[],done=index===3,at=pos>=end
  $('cash').textContent='Rs '+cash
@@ -563,6 +569,7 @@ $('action').onclick=()=>{
  persist();hud()
 }
 function openMenu(first=false){
+ $('startPlaces').hidden=walking||!globalThis.drawWorld||!globalThis.routeGeometry?.river
  paused=true;keys={};endHorn();updateMotor()
  $('withAudio').checked=first?readStore('galli-audio')!==false:soundOn
  $('enterRide').textContent=first&&!pos?'Enter game →':'Resume ride →'
@@ -633,7 +640,7 @@ function drawAtlas(){
  }
  const geo=globalThis.routeGeometry,span=southAt(lengthM)
  $('city17').hidden=!!route||!geo?.river
- $('visit18').hidden=$('city17').hidden||walking
+ $('stops3d').hidden=!globalThis.drawWorld||walking||!geo?.river; $('visit18').hidden=$('city17').hidden||walking
  const units=Math.min((H-62)/span,(W-90)/Math.max(1,Math.max(...offset)-Math.min(...offset),route?0:330))*zoomMap
  const X=u=>W/2+(midWest-u)*units+panX,Y=z=>H/2+(z-span/2)*units+panY
  const atMap=s=>[X(west(s)),Y(southAt(s))]
@@ -661,6 +668,7 @@ function drawAtlas(){
   g.lineTo(...atMap(end));g.strokeStyle=color;g.lineWidth=width;g.stroke()
  }
  path(0,lengthM,'#071719',10);path(0,lengthM,'#75939c',5)
+ globalThis.cityGuide?.draw(g,X,Y)
  if(!roam&&index<3)path(pos,jobs[index][2],'#dfff64',6)
  function dot(x,y,color,r){
   g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill();g.strokeStyle='#08232c';g.lineWidth=2;g.stroke()
@@ -682,7 +690,13 @@ function drawAtlas(){
   const [x,y]=atMap(s)
   if(t==='Petrol'||zoomMap>=3){dot(x-11,y,t==='Petrol'?'#ffba56':'#ffa4ac',5);if(zoomMap>=3)tag(x-11,y,t,'#ffce86')}
  }
- for(const [s,name] of [[0,stops[route]],...jobs.map(j=>[j[2],j[1]])]){
+ if(roam&&geo?.places){
+  for(const [name,u,z] of geo.places){
+   const x=X(u),y=Y(z)
+   dot(x,y,'#fff',5)
+   if(zoomMap>=1.4||name.includes('Chowk')||name==='Milanchowk')tag(x,y,name,'white')
+  }
+ }else for(const [s,name] of [[0,stops[route]],...jobs.map(j=>[j[2],j[1]])]){
   const [x,y]=atMap(s);dot(x,y,'#fff',6);tag(x,y,name,'white')
  }
  dot(...me,'#fff',10);dot(...me,'#32c6ff',7)
@@ -695,6 +709,9 @@ function toggleAtlas(){
  zoomMap=1;panX=panY=0;centerMap=false
  $('routeTitle').textContent=stops[route]+' → '+stops[route+1]
  $('routeInfo').textContent=(lengthM/1000).toFixed(2)+' km · '+(roam?'Free ride':index===3?'Shift complete':jobs[index][1]+' in '+Math.max(0,Math.round(jobs[index][2]-pos))+' m')
+ $('guidePanel').hidden=!globalThis.cityGuide||walking||!globalThis.drawWorld
+ if(!$('guidePanel').hidden){$('findPlace').value='';cityGuide.refresh()}
+ if(roam){$('routeTitle').textContent='Butwal · बुटवल';$('routeInfo').textContent='Free ride · choose a destination';zoomMap=.78}
  atlasDialog.showModal();drawAtlas()
 }
 $('nav').onclick=$('closeAtlas').onclick=toggleAtlas
@@ -725,7 +742,7 @@ onkeydown=e=>{
  if(walking&&['m','c','h'].includes(key(e))&&festival)return
  if($('storyBook').open){if(!e.repeat&&key(e)==='b')toggleBook();return}
  if(key(e)==='b'&&!e.repeat&&!atlasDialog.open&&!$('panel').open&&!$('welcome').open){toggleBook();return}
- if(atlasDialog.open){if(!e.repeat&&key(e)==='m')toggleAtlas();return}
+ if(atlasDialog.open){if(e.target.id==='findPlace')return;if(!e.repeat&&key(e)==='m')toggleAtlas();return}
  if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
  if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
 if(key(e)==='e'&&!$('walk16').hidden){if(!e.repeat)walkMode(false);return}
@@ -1000,4 +1017,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="world.js?v=22"></script></html>
+</script><script src="guide.js"></script><script src="streets.js"></script><script src="world.js?v=24"></script></html>

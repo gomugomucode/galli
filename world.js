@@ -134,7 +134,7 @@
  const facades=[0xf9cea4,0xddd7ca,0xf49868,0x9bcac9,0xeeb85a,0xebb7a1].map(color=>new T.MeshLambertMaterial({map:windows,color,side:T.DoubleSide}))
  // OSM roads clipped to the local play area, in metres west and south.
  const lanes=[[24,1562,-48,1563,4],[-48,1563,-87,1563,4],[-87,1563,-125,1563.5,4],[160.4,-35,159,-20,4],[159,-20,151,44,4],[151,44,151,46,4],[151,46,148,62,4],[148,62,140,103,4],[140,103,136,111,4],[136,111,130,123,4],[130,123,121,132,4],[121,132,110,138,4],[110,138,93,145,4],[37,170,45,207,4],[45,207,56,276,4],[56,276,65,349,4],[65,349,65,430,4],[65,430,67,528,4],[67,528,67,592,4],[67,592,68,627,4],[68,627,68,697,4],[68,697,69,769,4],[69,769,70,807,4],[70,807,70,827,4],[70,827,71,856,4],[71,856,72,941,4],[72,941,73,993,4],[73,993,73,995,4],[73,995,73,1012,4],[73,1012,73,1159,4],[73,1159,73,1226,4],[73,1226,75,1261,4],[75,1261,77,1319,4],[77,1319,80,1453,4],[80,1453,81,1487,4],[81,1487,82,1538,4],[82,1538,82,1539,4],[82,1539,82,1548,4],[82,1548,82,1552,4],[37,113,34,96,4],[34,96,14,-1,4],[14,-1,6.3,-35,4],[67,171,70,166,4],[70,166,70,161,4],[70,161,69,156,4],[69,156,67,152,4],[67,152,63,149,4],[63,149,61,147,4],[61,147,59,146,4],[59,146,54,145,4],[54,145,49,145,4],[49,145,45,147,4],[45,147,41,150,4],[41,150,38,154,4],[38,154,36,158,4],[36,158,36,164,4],[36,164,37,170,4],[37,170,41,175,4],[41,175,46,178,4],[46,178,52,179,4],[52,179,58,179,4],[58,179,63,178,4],[63,178,67,171,4],[22,117,26,129,4],[26,129,31,141,4],[31,141,36,158,4],[192,477.3,128,479,2.9],[128,479,87,480,2.9],[87,480,77,481,2.9],[14,-1,18.5,-35,2.9],[82,1567,82,1574,4],[82,1574,83,1580,4],[83,1580,83,1588,4],[83,1588,83.6,1610,4],[93,145,63,149,4],[-125,1214.9,-119,1217,2.9],[-119,1217,-76,1227,2.9],[-76,1227,-45,1233,2.9],[-45,1233,-29,1235,2.9],[-29,1235,-14,1233,2.9],[-14,1233,31,1228,2.9],[31,1228,65,1226,2.9],[65,1226,73,1226,2.9],[86,1012,73,1012,2.9],[73,1012,63,1011,2.9],[63,1011,-82,1007,2.9],[-82,1007,-124,1013,2.9],[-124,1013,-125,1013.4,2.9],[-83,1445,-125,1437.9,2.9],[-125,1317.3,-114,1319,2.9],[-114,1319,-55,1324,2.9],[-55,1324,-15,1327,2.9],[-15,1327,-11,1327,2.9],[-11,1327,26,1324,2.9],[26,1324,67,1321,2.9],[67,1321,77,1319,2.9],[77,1319,92,1316,2.9],[59,146,48,135,4],[48,135,37,113,4],[70,166,86,160,4],[-38,-35,-38,-27,2.9],[-38,-27,-39,33,2.9],[-39,33,-37,83,2.9],[-37,83,-39,134,2.9],[-39,134,-44,203,2.9],[-44,203,-45,248,2.9],[-45,248,-47,286,2.9],[-47,286,-46,322,2.9],[-46,322,-46,360,2.9],[-72.5,-35,-72,-25,2.9],[-72,-25,-70,5,2.9],[-70,5,-68,57,2.9],[-68,57,-73,200,2.9],[-73,200,-74,243,2.9],[-74,243,-80,268,2.9],[-80,268,-91,296,2.9],[-91,296,-110,331,2.9],[-110,331,-125,363,2.9],[45,207,12,211,2.9],[12,211,-11,212,2.9],[-11,212,-44,203,2.9],[-44,203,-73,200,2.9],[-73,200,-119,198,2.9],[-119,198,-125,197.5,2.9],[-74,243,-110,241,2.9],[-110,241,-125,238.7,2.9],[10,356,12,211,2.9],[12,211,26,129,2.9],[-70,5,-116,12,2.9],[-116,12,-125,13.2,2.9],[-38,-27,-69,-27,2.9],[-69,-27,-72,-25,2.9],[-72,-25,-125,-22.2,2.9],[-116,12,-111,42,2.9],[-111,42,-110,61,2.9],[-110,61,-111,78,2.9],[-111,78,-113,108,2.9],[-113,108,-113,113,2.9],[-113,113,-111,130,2.9],[-111,130,-113,161,2.9],[-113,161,-119,198,2.9],[127,570,151,571,2],[151,571,156,566,2],[156,566,166,540,2],[166,540,170,528,2],[170,528,174,520,2],[-76,1227,-70,1185,2.9],[-70,1185,-67,1163,2.9],[-67,1163,-67,1132,2.9],[-67,1132,-71,1090,2.9],[-71,1090,-74,1058,2.9],[-74,1058,-76,1047,2.9],[-76,1047,-82,1007,2.9],[192,508.8,127,513,2],[192,519.4,174,520,2],[174,520,127,522,2],[-125,1011.2,-124,1013,2.9],[78,589,87,589,2],[87,589,126,587,2],[126,587,129,674,2],[129,674,156,686,2],[156,686,175,682,2],[175,682,182,671,2],[182,671,178,592,2],[178,592,192,555.6,2],[87.5,-35,86,-25,2.9],[86,-25,81,36,2.9],[81,36,70,132,2.9],[70,132,61,147,2.9],[166,540,127,541,2],[192,496.8,127,501,2],[-97,1145,-96,1083,2.9],[-96,1083,-99,1059,2.9],[-99,1059,-98,1051,2.9],[-98,1051,-94,1050,2.9],[-94,1050,-76,1047,2.9],[-11,1327,-12,1349,2.9],[-12,1349,-31,1446,2.9],[-114,1319,-116,1264,2.9],[-116,1264,-119,1251,2.9],[-119,1251,-123,1239,2.9],[-123,1239,-119,1217,2.9],[120,1023,192,1022.2,2.9],[192,987.1,144,986,2.9],[-46,1454,-48,1563,2.9],[192,1483.2,100,1486,2.9],[100,1486,96,1487,2.9],[96,1487,81,1487,2.9],[96,1452,100,1452,2.9],[100,1452,192,1448.7,2.9],[-125,1579.7,-87,1580,2],[82,827,89,827,2.9],[89,827,192,825.9,2.9],[84,906,90,906,2.9],[90,906,94,906,2.9],[94,906,192,906,2.9],[83,856,89,856,2.9],[89,856,192,856.5,2.9],[76,348,65,349,2.9],[65,349,43,355,2.9],[43,355,29,356,2.9],[29,356,10,356,2.9],[10,356,-46,360,2.9],[-46,360,-60,363,2.9],[-60,363,-125,363,2.9],[97,1610,97,1580,4],[97,1580,96,1569,4],[96,1569,97,1566,4],[192,1330.6,187,1330,2.9],[187,1330,161,1330,2.9],[161,1330,133,1331,2.9],[133,1331,106,1330,2.9],[106,1330,98,1330,2.9],[98,1330,92,1329,2.9],[127,570,127,541,2],[127,541,127,530,2],[127,530,127,522,2],[127,522,127,513,2],[127,513,127,501,2],[127,501,127,491,2],[127,491,127,489,2],[127,489,128,479,2],[83,1580,79,1582,2],[79,1582,73,1591,2],[73,1591,72.2,1610,2],[146,131,139,138,2],[139,138,126,147,2],[126,147,111,157,2],[111,157,97,162,2],[97,162,88,168,2],[88,168,72,182,2],[72,182,70,188,2],[70,188,69,197,2],[69,197,69,203,2],[69,203,71,222,2],[71,222,80,301,2],[80,301,86,449,2],[86,449,87,480,2],[87,480,86,490,2],[86,490,87,589,2],[87,589,89,807,2],[89,807,89,827,2],[89,827,89,856,2],[89,856,94,906,2],[94,906,95,956,2],[95,956,95,977,2],[95,977,91,1000,2],[91,1000,95,1207,2],[95,1207,97,1284,2],[97,1284,98,1330,2],[98,1330,101,1381,2],[101,1381,100,1452,2],[100,1452,100,1477,2],[100,1477,100,1486,2],[100,1486,103,1548,2],[103,1548,103,1571,2],[103,1571,104,1580,2],[104,1580,105,1590,2],[105,1590,105.8,1610,2],[86,995,84,906,4],[84,906,83,856,4],[83,856,82,827,4],[82,827,81,807,4],[81,807,80,795,4],[80,795,78,589,4],[78,589,77,496,4],[77,496,77,491,4],[77,491,77,481,4],[77,481,76,449,4],[76,449,76,417,4],[76,417,76,389,4],[76,389,76,348,4],[76,348,75,328,4],[75,328,70,293,4],[70,293,68,285,4],[68,285,61,242,4],[61,242,56,205,4],[56,205,58,192,4],[58,192,63,178,4],[82,1552,81,1556,4],[81,1556,81,1560,4],[81,1560,81,1565,4],[81,1565,82,1567,4],[82,1567,86,1568,4],[86,1568,89,1568,4],[89,1568,92,1568,4],[92,1568,94,1567,4],[94,1567,97,1566,4],[97,1553,94,1551,4],[94,1551,90,1551,4],[90,1551,85,1551,4],[85,1551,82,1552,4],[82,1552,79,1553,4],[79,1553,72,1554,4],[72,1554,62,1556,4],[62,1556,52,1557,4],[52,1557,34,1558,4],[34,1558,24,1562,4],[24,1562,35,1565,4],[35,1565,55,1565,4],[55,1565,61,1565,4],[61,1565,69,1565,4],[69,1565,75,1566,4],[75,1566,82,1567,4],[73,993,86,995,2.9],[86,995,91,1000,2.9],[91,1000,120,1023,2.9],[120,1023,189,1080,2.9],[189,1080,192,1082.4,2.9],[192,56.3,185,54,2.9],[185,54,161,47,2.9],[161,47,151,46,2.9],[159,-20,124,-20,2.9],[124,-20,86,-25,2.9],[151,46,141,43,2.9],[141,43,131,41,2.9],[131,41,100,38,2.9],[192,1283.9,142,1283,2.9],[142,1283,97,1284,2.9],[97,1284,91,1284,2.9],[90,1206,95,1207,2.9],[95,1207,122,1207,2.9],[122,1207,192,1203.9,2.9],[192,1079.9,189,1080,2.9],[-21,627,-21,615,2.9],[-21,615,-24,580,2.9],[-29,531,-37,425,2.9],[-37,425,-41,391,2.9],[-41,391,-43,372,2.9],[-43,372,-45,363,2.9],[-45,363,-46,360,2.9],[-29,531,-65,531,2.9],[-65,531,-125,524.9,2.9],[-29,531,67,528,2.9],[-29,531,-24,580,2.9],[100,38,90,37,2.9],[90,37,81,36,2.9],[97,1566,97,1560,4],[97,1560,97,1556,4],[97,1556,97,1553,4],[97,1553,96,1551,4],[96,1551,95,1495,4],[95,1495,96,1487,4],[64,1044,-76,1047,2],[11,1082,-71,1090,2],[73,1159,65,1160,2],[65,1160,-26,1166,2],[-15,1261,-15,1327,2.9],[-113,113,-125,115,2.9],[63,1011,64,1044,2],[64,1044,65,1160,2],[65,1160,65,1226,2],[65,1226,67,1321,2],[67,1321,72,1546,2],[187,1330,182,1376,2.9],[192,1114.5,146,1119,2.9],[-7.8,-35,0,0,4],[0,0,17,99,4],[17,99,22,117,4],[86,160,111,152,4],[111,152,124,142,4],[124,142,140,130,4],[140,130,147,115,4],[147,115,150,107,4],[150,107,159,59,4],[159,59,161,47,4],[161,47,169,-24,4],[169,-24,170.4,-35,4],[76,449,86,449,2],[86,449,192,441.4,2],[192,360.8,176,358,2],[176,358,179,307,2],[179,307,175,299,2],[175,299,167,293,2],[192,-22.3,169,-24,2.9],[192,141.8,190,142,2.9],[190,142,180,140,2.9],[180,140,153,133,2.9],[153,133,146,131,2.9],[146,131,140,130,2.9],[96,1487,96,1452,4],[96,1452,92,1329,4],[92,1329,92,1316,4],[92,1316,91,1284,4],[91,1284,90,1259,4],[90,1259,90,1206,4],[90,1206,86,1012,4],[86,1012,86,995,4],[170,528,127,530,2],[126,587,127,570,2],[127,489,86,490,2],[86,490,77,491,2],[-55,1324,-83,1445,2.9],[-83,1445,-87,1563,2.9],[-87,1580,-86.3,1610,2.9],[68,697,48,698,2],[48,698,33,699,2],[33,699,17,699,2],[-91,296,-101,293,2],[-101,293,-112,291,2],[-112,291,-122,290,2],[-122,290,-124,287,2],[-124,287,-123,284,2],[-123,284,-123,278,2],[-123,278,-123,271,2],[-123,271,-120,251,2],[-120,251,-125,247.7,2],[-125,277.2,-123,278,2],[105,1590,97,1580,2],[-21,627,-52,630,2.9],[-52,630,-60,631,2.9],[-60,631,-62,639,2.9],[-62,639,-64,654,2.9],[-64,654,-65,665,2.9],[-65,665,-64,682,2.9],[-64,682,-64,699,2.9],[65,430,52,430,2],[52,430,31,428,2],[-113,707,-121,701,2],[-121,701,-125,699.7,2]]
- let cells
+ let cityLayer,cityData,cells
  function nearby(u,z){return cells?cells.get(Math.floor(u/64)+','+Math.floor(z/64))||[]:lanes}
  function surface(rows){
  const surf=[],paving=[]
@@ -157,9 +157,17 @@
  grid.setAttribute('position',new T.Float32BufferAttribute(surf,3));grid.computeVertexNormals()
  const streets=mesh(city,grid,new T.MeshLambertMaterial({map:sideRoad,side:T.DoubleSide}),0,0,0)
  streets.visible=false
- if(pilot)setTimeout(async()=>{
+ async function loadDistrictRoads(){
   try{
    const {extra,river}=await (await fetch('lanes17.json')).json()
+   cityData=await fetch('city.json').then(r=>r.json()).catch(()=>null)
+   if(cityData){
+    globalThis.routeGeometry.places=cityData.places
+    const key=([a,b,c,d])=>[[a,b],[c,d]].map(p=>p.map(Math.round).join(',')).sort().join('/')
+    const existing=new Set(extra.map(key))
+    for(const r of cityData.roads)if(!existing.has(key(r)))extra.push(r)
+    cityLayer=butwalStreets({T,city,group,mesh,part,pipe,texture,batchStatic,facades,iron,cement,fronts,shops,data:cityData})
+   }
    const index=new Map()
    for(const row of extra){
     const [a,b,c,d]=row
@@ -175,19 +183,70 @@
    next.setAttribute('uv',new T.Float32BufferAttribute(paving,2));next.computeVertexNormals()
    streets.geometry=next;grid.dispose();cells=index;lanes.splice(0,lanes.length,...extra)
    globalThis.routeGeometry.river=river
+   buildTour(river)
    if(atlasDialog.open)drawAtlas()
   }catch(err){console.warn('Using local corridor',err)}
- },300)
+ }
  function onStreet(u,z,margin=0){
   return (typeof nearby==="function"?nearby(u,z):lanes).some(([a,b,d,e,r])=>{
    const dx=d-a,dz=e-b,t=clamp(((u-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
    return (u-a-t*dx)**2+(z-b-t*dz)**2<(r-.25+margin)**2
   })
  }
+ function buildTour(river){
+  const water=group(city)
+  for(const branch of river)for(let i=1;i<branch.length;i++){
+   const [a,b]=branch[i-1],[c,d]=branch[i],angle=Math.atan2(d-b,c-a)
+   for(const [width,y,color] of [[36,-.032,0xb6b59a],[25,-.015,0x458d99]]){
+    part(water,color,(a+c)/2,y,-(b+d)/2,Math.hypot(c-a,d-b)+7,.035,width).rotation.y=angle
+   }
+  }
+  batchStatic(water)
+  const stops=cityData?[...cityData.places,['Market galli',268,522]]:[['Traffic Chowk',0,0],['Milanchowk',west(lengthM),south(lengthM)],['Market galli',268,522]]
+  for(const [,,ring,,name] of landmarks21){
+   if(name==='3 floors')continue
+   const mean=k=>ring.reduce((n,p)=>n+p[k],0)/ring.length
+   stops.push([name==='kalika cinema hall'?'Kalika Cinema Hall':name==='aasish church'?'Aasish Church':name,mean(0),mean(1)])
+  }
+  const choices=stops.map(([name,x,y,np],i)=>{
+   let best=Infinity,point
+   for(const [a,b,c,d] of lanes){
+    const dx=c-a,dz=d-b,l=dx*dx+dz*dz
+    if(!l)continue
+    const t=clamp(((x-a)*dx+(y-b)*dz)/l,0,1)
+    const u=a+t*dx,z=b+t*dz,dist=Math.hypot(x-u,y-z)
+    if(dist<best){
+     best=dist
+     const direction=(t>.5?-1:1)
+     const angle=i===0?-.19:Math.atan2(-dx*direction,dz*direction)
+     const look=i<3?0:Math.atan2(u-x,y-z)-angle
+     point={u,z,angle,pan:Math.atan2(Math.sin(look),Math.cos(look)),distance:0,edge:false}
+    }
+   }
+   return {name,np,point,best}
+  }).filter(s=>s.best<100)
+  const start=$('destination'),map=$('stops3d')
+  map.add(new Option('Explore Butwal…',''))
+  choices.forEach(({name},i)=>{for(const el of [start,map])el.add(new Option(name,String(i)))})
+  function visit(i){
+   if(walking||!globalThis.drawWorld)return
+   if(!roam)toggleRide()
+   globalThis.cityGuide?.clear();Object.assign(roam,choices[i].point,{lift:0,slip:0})
+   v=lean=0;keys={};auto=riding=paused=mapPaused=false
+   $('south').textContent=choices[i].name
+   if(atlasDialog.open)atlasDialog.close()
+   resetTiming();hud()
+  }
+  globalThis.guideSouth=south
+  globalThis.cityGuide=createGuide(lanes,choices,visit)
+  map.onchange=()=>{if(map.value!=='')visit(+map.value);map.value=''}
+  $('startPlace').onclick=()=>{leaveMenu();visit(+start.value)}
+  $('startPlaces').hidden=!globalThis.drawWorld
+ }
  function freeRide(){
   let u=west(pos),z=south(pos)
   if(!onStreet(u,z)) [u,z]=[0,0]
-  const state={u,z,angle:yaw(pos),distance:0,edge:false,
+  const state={u,z,angle:yaw(pos),distance:0,edge:false,slip:0,lift:0,
    step(dt){
     if(keys.w)riding=true
     if(keys.s)auto=false
@@ -195,8 +254,12 @@
     v=clamp(v+dt*(keys.s?-brakes*(config[2]===1 ? .72:1):keys.w||auto?power:-4),0,limit*.62)
     const steer=Number(!!keys.d)-Number(!!keys.a)
     lean+=(steer*Math.min(v/4,1)-lean)*Math.min(dt*8,1)
-    this.angle-=steer*dt*1.32
-    const a=this.u-Math.sin(this.angle)*v*dt,b=this.z+Math.cos(this.angle)*v*dt
+    const drift=keys.x&&v>4&&config[0]<3
+    this.slip+=((drift?steer*.58:0)-this.slip)*Math.min(1,dt*5)
+    this.lift+=((keys.r&&v>3&&!drift&&config[0]<3?.41:0)-this.lift)*Math.min(1,dt*4)
+    if(drift)v=Math.max(0,v-3.8*dt)
+    this.angle-=steer*dt*(drift?1.8:1.32)
+    const a=this.u-Math.sin(this.angle+this.slip)*v*dt,b=this.z+Math.cos(this.angle+this.slip)*v*dt
     if(!onStreet(a,b)){v=0;auto=false;this.edge=true;return}
     if(v>0)this.edge=false
     this.u=a;this.z=b;this.distance+=v*dt
@@ -208,11 +271,13 @@
      if(Math.min(a,d)>this.u+120||Math.max(a,d)<this.u-120||Math.min(b,e)>this.z+180||Math.max(b,e)<this.z-180)continue
      m.lineWidth=r*2;m.beginPath();m.moveTo(a-this.u,this.z-b);m.lineTo(d-this.u,this.z-e);m.stroke()
     }
+    globalThis.cityGuide?.draw(m,x=>x-this.u,y=>this.z-y)
     m.rotate(-this.angle);m.fillStyle='#e0fc61';m.beginPath();m.moveTo(0,-17);m.lineTo(12,13);m.lineTo(0,8);m.lineTo(-12,13);m.fill();m.restore()
    }}
   return state
  }
  function toggleRide(){
+  globalThis.cityGuide?.clear()
   roam=roam?null:freeRide()
   if(pilot)streets.material=pavement;streets.visible=!!roam;v=lean=0;paused=auto=riding=false;keys={}
   $('north').textContent=roam?'South ↑':'Traffic Chowk'
@@ -346,17 +411,24 @@
  const landmarks21=pilot?[[346231706,0,[[654,596],[659,619],[653,621],[648,597]],null,"aasish church"],[352407963,3,[[650,1561],[654,1571],[646,1573],[642,1563]],null,"3 floors"],[951503459,0,[[237,1629],[237,1647],[200,1647],[200,1629]],null,"kalika cinema hall"],[972761346,0,[[1497,693],[1507,688],[1499,672],[1489,677]],null,"Survey Office Butwal"],[983803423,0,[[330,860],[323,860],[323,864],[330,864]],null,"UniTech Nepal IT Solution Pvt. Ltd."],[984196227,0,[[-178,-184],[-184,-184],[-183,-172],[-185,-172],[-185,-163],[-183,-163],[-182,-161],[-177,-161]],null,"Naso Specialty Cafe"],[984460248,0,[[-211,966],[-241,957],[-243,965],[-245,964],[-250,979],[-226,986],[-225,982],[-232,979],[-230,973],[-223,975],[-221,970],[-215,972],[-216,975],[-213,975]],null,"Paicho Pasal Pvt. Ltd."],[984464125,0,[[174,1480],[174,1467],[147,1468],[148,1481]],null,"Regent Hospitality, Butwal"],[1125092710,0,[[126,-863],[124,-855],[145,-852],[140,-846],[133,-764],[146,-764],[152,-822],[153,-844],[148,-851],[149,-861]],null,"Shree Kanti Secondary School"],[1455396854,2,[[-317,1614],[-325,1614],[-325,1612],[-339,1613],[-338,1615],[-348,1616],[-347,1625],[-349,1625],[-349,1638],[-345,1638],[-345,1646],[-334,1646],[-334,1648],[-324,1648],[-324,1645],[-315,1644],[-315,1636],[-312,1636],[-313,1625],[-316,1625]],null,"नेपाल पुलिस बहुउद्देश्यीय भवन"],[1458654981,0,[[1333,533],[1320,503],[1274,521],[1311,544]],null,"Everest comfort footware pvt. Ltd."]]:[]
  const sites21=new Map(),edits22=new Map()
  globalThis.routeGeometry.sites=landmarks21
- const zones20=new Map(),bounds20=mapped20.concat(landmarks21).map(([,,p])=>{
+ // Add OSM blocks only once, retaining the existing named models.
+ const districts=new Map()
+ if(pilot){
+  const seen=new Set([...footprints,...mapped20,...landmarks21].map(b=>b[0]))
+  const blocks=await fetch('blocks.json').then(r=>r.json()).catch(()=>[])
+  for(const block of blocks)if(!seen.has(block[0]))districts.set(block[0],block)
+ }
+ const zones20=new Map(),bounds20=mapped20.concat(landmarks21,[...districts.values()]).map(([,,p])=>{
   const x=p.map(q=>q[0]),z=p.map(q=>q[1])
   return [Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)]
  })
- footprints.push(...mapped20,...landmarks21)
+ footprints.push(...districts.values(),...mapped20,...landmarks21)
  for(const [id,levels,ring,mapped,site] of footprints){
   const floors=levels||(site?2:2+id%4),height=floors*3.2
   const shape=new T.Shape(ring.map(([a,b])=>new T.Vector2(a,b)))
   const roof=new T.ShapeGeometry(shape)
   roof.rotateX(-Math.PI/2)
-  const section=Math.floor(ring[0][1]/90)
+  const section=districts.has(id)?[Math.floor(ring[0][0]/90),Math.floor(ring[0][1]/90)].join(","):Math.floor(ring[0][1]/90)
   const zone=mapped!==undefined,parts=zone?zones20:chunks
   if(!parts.has(section))parts.set(section,group(city))
   const block=site?group(city):group(parts.get(section))
@@ -389,18 +461,42 @@
    face.position.set((x+u)/2,0,-(y+v)/2);face.rotation.y=Math.atan2(v-y,u-x)+(area<0?Math.PI:0)
    edits22.set(String(id),{block,face:face.clone(false),height,span,site})
    const width=Math.min(10,span*.93)
+   // Stylized architectural details, separate from the surveyed outline.
+   if(id===951503459){
+    part(face,0x8c292a,0,3.8,.8,width+2,1.65,1.8)
+    for(let i=-10;i<=10;i++)part(face,0xffdc89,i*.51,3.16,1.76,.13,.13,.1)
+    for(const side of [-1,1]){
+     part(face,0x902628,side*5.5,2.45,.45,.48,4.9,.9)
+     part(face,0xffcb67,side*5.5,2.45,.94,.12,4.9,.08)
+    }
+   }
+   if(id===346231706){
+    part(face,0xfff3d7,0,height+1,0,.22,2.5,.2)
+    part(face,0xfff3d7,0,height+1.42,0,1.55,.22,.2)
+   }
+   if(id===1125092710){
+    for(let k=1;k<floors;k++){
+     part(face,0xf8dcaa,0,k*3.2,.55,span,.18,1.2)
+     part(face,0x194665,0,k*3.2+1,1.08,span,.09,.08)
+     for(let x=-span/2;x<span/2;x+=.8)part(face,0x194665,x,k*3.2+.5,1.08,.06,1,.06)
+    }
+   }
    part(face,iron,0,1.36,.11,Math.min(3.5,width),2.72,.22)
    part(face,cement,0,2.8,.68,width,.15,1.42)
    for(const s of [-1,1])part(face,cement,s*width*.44,1.37,1.25,.22,2.75,.22)
    if(site!=='3 floors'){
     const sign=texture(512,80,p=>{
-     p.fillStyle='#134542';p.fillRect(0,0,512,80);p.fillStyle='#fff4d6';p.textAlign='center';p.font='bold 39px sans-serif';p.fillText(site,256,54,482)
+     p.fillStyle='#134542';p.fillRect(0,0,512,80);p.fillStyle='#fff4d6';p.textAlign='center';p.font='bold 39px sans-serif';p.fillText(id===951503459?"KALIKA CINEMA HALL":site,256,54,482)
     })
-    mesh(face,new T.PlaneGeometry(width,.91),new T.MeshBasicMaterial({map:sign}),0,3.21,1.42)
+    mesh(face,new T.PlaneGeometry(width,.91),new T.MeshBasicMaterial({map:sign}),0,id===951503459?3.92:3.21,id===951503459?1.73:1.42)
    }
    continue
   }
   if(zone){
+   if(districts.has(id)){
+    const [x,z]=ring[0]
+    part(block,0x344044,x,height+.57,-z,1.1,1.12,1.1,new T.CylinderGeometry(.54,.54,1,8))
+   }
    if(mapped){
     const [x,z,width,rot]=mapped,face=group(block)
     face.position.set(x,0,-z);face.rotation.y=rot
@@ -614,7 +710,7 @@
  street.length=0
  for(const [id,obj] of sections){batchStatic(obj);street.push([id*80+40,obj])}
  // Route boards are illustrative, not surveyed street furniture.
- for(const [s,label] of route?[[20,stops[route]],[lengthM-110,stops[route+1]]]:[[12,'ट्राफिक चोक'],[190,'बुटवल'],[750,'बुटवल'],[1510,'मिलनचोक']]){
+ for(const [s,label] of route?[[20,stops[route]],[lengthM-110,stops[route+1]]]:[[12,'बुटवल'],[190,'बुटवल'],[750,'मिलनचोक'],[1510,'बुटवल']]){
   const board=group(city);board.position.copy(at(s,-5.6));board.rotation.y=yaw(s)
   part(board,metal,0,1.52,0,.08,3,.08)
   const sign=texture(512,192,p=>{
@@ -737,6 +833,7 @@
      const nx=side*(d-b)/L,nz=side*(a-c)/L
      const x=X+nx*(r+2.6),y=Z+nz*(r+2.6)
      const cx=x+nx*3.9,cz=y+nz*3.9
+     if(cityData?.tiles[Math.floor(cx/100)+','+Math.floor(cz/100)])continue
      if(onStreet(cx,cz,5.9)||onStreet(x,y,1.7))continue
      candidates.push({x,z:y,cx,cz,yaw:Math.atan2(-nx,nz),seed:Math.abs(Math.round(X*71+Z*53+side*11)),dist:Math.hypot(cx-u,cz-z)})
     }
@@ -760,7 +857,8 @@
  if(pilot&&$('visit18'))$('visit18').onclick=()=>{
   if(!cells||walking)return
   if(!roam)toggleRide()
-  Object.assign(roam,{u:268,z:522.2,angle:-Math.atan2(10,171),distance:0,edge:false})
+  globalThis.cityGuide?.clear();$('south').textContent='Market galli'
+  Object.assign(roam,{u:268,pan:0,z:522.2,angle:-Math.atan2(10,171),distance:0,edge:false})
   v=lean=0;keys={};auto=riding=false;mapPaused=false;atlasDialog.close()
  }
  let fair
@@ -1069,6 +1167,10 @@
    c=mix(c,low*1.25,smoothstep(.49,.75,n)*smoothstep(.02,.23,h)*.78);
    float a=max(dot(d,ray),0.);
    c+=vec3(1.,.78,.52)*power*(.44*pow(a,14.)+.64*pow(a,400.)+smoothstep(.99986,.99996,a));
+   float north=smoothstep(-.22,.62,d.z);
+   float ridge=north*(.09+.12*noise(d.xz*7.)+.042*noise(d.xz*29.)+.009*noise(d.xz*170.));
+   c=mix(c,low*vec3(.53,.68,.68),north*(1.-smoothstep(ridge-.002,ridge+.003,d.y)));
+   c=mix(c,low*vec3(.27,.45,.34),north*(1.-smoothstep(ridge*.67,ridge*.67+.003,d.y)));
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`
@@ -1380,15 +1482,23 @@
   if(globalThis.cityWalking?.festival()){
    fair??=buildFair();eyes(origin,roam.angle);renderer.render(fair,cam);return
   }
+  globalThis.cityGuide?.update()
+  cityLayer?.(origin.x,z,lite,!!roam)
   environment(paused?0:dt,origin)
   const angle=roam?roam.angle:yaw(pos)
   for(const [g,[u,b]] of sites21)g.visible=!!roam&&Math.hypot(roam.u-u,z-b)<(lite?135:205)
-  for(const [s,g] of zones20)g.visible=!!roam&&Math.abs(roam.u-275)<250&&Math.abs(s*90+45-z)<(lite?132:220)
+  for(const [s,g] of zones20){
+   const [cx,cz]=typeof s==='number'?[275,s*90+45]:s.split(',').map(n=>Number(n)*90+45)
+   g.visible=!!roam&&Math.abs(roam.u-cx)<250&&Math.abs(cz-z)<(lite?175:245)
+  }
   district()
   for(const w of walkers)w.imported=false
   let pedestrian=0
   for(const {body,legs,arms,knees,start,side} of walkers){
-   const p=quarter.visible&&crowd[pedestrian++]
+   const n=pedestrian++
+   const streetPerson=roam&&n<12&&globalThis.cityGuide?.along(18+n*102+Math.sin(walkTime*.14+n)*8,n%2?5:-5)
+   const p=streetPerson&&Math.hypot(streetPerson.u-roam.u,streetPerson.z-z)<80?
+    {x:streetPerson.u-Math.cos(streetPerson.angle)*2.39,z:streetPerson.z-Math.sin(streetPerson.angle)*2.39,yaw:streetPerson.angle+Math.PI/2,seed:n}:quarter.visible&&crowd[n]
    if(p){
     const time=walkTime*.57+p.seed,step=Math.sin(time)*2.45
     const dx=Math.cos(p.yaw),dz=Math.sin(p.yaw),swing=Math.cos(time)*Math.sin(step*4)
@@ -1417,12 +1527,30 @@
   for(const [s,obj] of street)obj.visible=s>(roam?z:pos)-(roam?204:50)&&s<(roam?z:pos)+(lite?140:204)
   obstacles.forEach((o,i)=>{o.visible=!roam&&cones[i][0]!==hit})
   traffic.forEach((g,i)=>{
+   if(roam&&globalThis.cityGuide){
+    const dir=i%3===1?-1:1
+    const p=cityGuide.along(32+i*96+dir*walkTime*7.8,-dir*1.64)
+    g.visible=!!p&&Math.hypot(p.u-roam.u,p.z-z)<145
+    if(g.visible){g.position.set(p.u,.07,-p.z);g.rotation.y=p.angle+(dir<0?Math.PI:0)}
+    return
+   }
    const car=cars[i];g.visible=!roam&&car.s>pos-8&&car.s<pos+170
    g.position.copy(at(car.s,car.l));g.rotation.y=yaw(car.s)
   })
   const end=jobs[index]?.[2]
   marker.visible=!roam&&end>pos
   if(marker.visible){marker.position.copy(at(end));marker.rotation.y=yaw(end)}
+  const tint=[0x194050,0xb73925,0xe2a128,0x36734f][jacketIndex]||0x194050
+  paint(jacket).color.setHex(tint)
+  if(human&&hd.userData.tint!==tint){
+   hd.userData.tint=tint
+   human.then(person=>person.traverse(o=>{
+    if(!o.isMesh||!o.material.color)return
+    o.userData.original??=o.material.color.clone()
+    o.material.color.copy(o.userData.original)
+    if(jacketIndex)o.material.color.lerp(new T.Color(tint),.52)
+   })).catch(()=>{})
+  }
   const model=config[0],scale=model===3?.82:1
   trim.forEach((o,i)=>o.visible=i===model)
   if(!paused){
@@ -1485,6 +1613,10 @@
   instruments(model,speed,gear,rpm)
   moto.visible=!driving&&!hd.visible
   const mount=driving?car:hd.visible?hd:moto
+  if(roam?.lift&&model<3){
+   mount.rotation.x+=roam.lift*(hd.visible?-1:1)
+   mount.position.y+=.69*Math.sin(roam.lift)
+  }
   if(beam.parent!==mount)mount.add(beam,beam.target)
   beam.target.position.z=hd.visible?16:-16
   beam.position.z=driving?-2.05:hd.visible?.94:-.86
@@ -1492,7 +1624,8 @@
   rider.visible=!cockpit
   const back=cockpit ? .18 : driving?6.3:3.48
   if(roam){
-   const facing=new V(-Math.sin(angle),0,-Math.cos(angle))
+   const pan=(roam.pan||0)*Math.max(0,1-roam.distance/5)
+   const facing=new V(-Math.sin(angle+pan),0,-Math.cos(angle+pan))
    cam.position.copy(origin).addScaledVector(facing,-back);cam.position.y=cockpit?1.54:driving?3.05:2.23
    cam.lookAt(origin.clone().addScaledVector(facing,10).setY(-.2))
   }else{
@@ -1515,8 +1648,9 @@
   renderer.render(city,cam)
  }
  function show(active){
+  $('startPlaces').hidden=!active||!cells
   if(!active)$('dial').style.visibility=''
-  if(!active&&roam)toggleRide()
+  if(!active&&roam){globalThis.cityGuide?.clear();toggleRide()}
   if($('walk16'))$('walk16').hidden=$('tour16').hidden=!active||!!route
   $('explore').hidden=!active||!!route
   lastDraw=performance.now();samples=elapsed=0
@@ -1524,6 +1658,7 @@
   canvas.hidden=!active;$('city').hidden=active
   mode.textContent=active?'Use 2D':'Use 3D'
  }
+ if(pilot)void loadDistrictRoads()
  draw();mode.disabled=false;mode.onclick=()=>show(canvas.hidden);show(true)
  canvas.addEventListener('webglcontextlost',()=>{show(false);mode.disabled=true;mode.textContent='2D only'})
  }catch(error){console.warn('3D unavailable',error);mode.textContent='2D only'}
