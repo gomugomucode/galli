@@ -141,7 +141,7 @@ body>header button,body>footer button,#job button,#job summary,#job details{poin
 <h1 id="brand">GALLI</h1><p>Ride through Butwal</p>
 <label><input type="checkbox" id="withAudio" checked> Engine & street sounds</label>
 <div id="startPlaces" hidden><label>Start location<select id="destination"></select></label><button id="startPlace">Start free ride →</button></div><button id="enterRide">Enter game →</button>
-<footer>W / S · Ride & brake　 Space · Hard brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Move mouse or swipe to look around · Home to recenter</footer></div>
+<footer>W / S · Ride & brake　 Space · Hard brake　 H · Hold horn　 P · Menu　 M · Map　 B · Stories<br>Move mouse or swipe to look around · Scroll to zoom on foot · Home to reset</footer></div>
 </dialog>
 <output id="run20" hidden></output><dialog id="panel"><small>GALLI / RIDE SETUP</small><h2>Garage</h2>
 <label>Route<select id="routePick"><option>Traffic Chowk → Milanchowk</option><option>Milanchowk → Manigram</option><option>Manigram → Bhairahawa</option></select></label>
@@ -468,7 +468,7 @@ function syncMarket(){
  else if(market.paused&&!marketRequested){marketRequested=true;market.play().catch(()=>{})}
 }
 let stopPoint=null,transfer=0,transferDir=0,approach=null,walkSpeed=0,stridePhase=0
-let rideNotice=0
+let rideNotice=0,gaitMix=0,gaitWeight=0
 function standBeside(bike){
  const x=config[0]===4?1.36:.7
  return {u:bike.u-x*Math.cos(bike.angle)+.19*Math.sin(bike.angle),
@@ -510,7 +510,7 @@ function finishMount(){
  walkControls()
 }
 function walkControls(){
- rideNotice=walkSpeed=stridePhase=0
+ rideNotice=walkSpeed=stridePhase=gaitWeight=gaitMix=0
  $('sprint').hidden=!walking
  globalThis.recenterRide?.()
  keys={};auto=riding=false;v=lean=0
@@ -572,7 +572,7 @@ function walkStep(dt){
  v=ok?Math.abs(pace):0
  if(ok){
   roam.u=a;roam.z=b;roam.distance+=v*dt
-  stridePhase+=pace*dt/(1.34+1.38*clamp((v-1.6)/2.5,0,1))
+  stridePhase+=pace*dt/(1.34+1.38*gaitMix)
  }else walkSpeed=0
 }
 function walkHud(){
@@ -887,7 +887,13 @@ function driveSpeed(state,dt,cap){
 }
 function step(dt){
  if(paused)return
- if(walking){walkStep(dt);return}
+ if(walking){
+  walkStep(dt)
+  const speed=clamp((v-1.55)/2.62,0,1)
+  gaitMix+=(speed*speed*(3-2*speed)-gaitMix)*(1-Math.exp(-dt*13))
+  gaitWeight+=(clamp(v/1.23,0,1)-gaitWeight)*(1-Math.exp(-dt*19))
+  return
+ }
  if(roam){
   if(!fuel)return
   const start=roam.distance;roam.step(dt);consume(roam.distance-start);return
@@ -1146,4 +1152,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="motion.js?v=32"></script><script src="world.js?v=32"></script></html>
+</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="motion.js?v=33"></script><script src="world.js?v=33"></script></html>

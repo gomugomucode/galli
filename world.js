@@ -769,7 +769,7 @@
   ball(body,cloth,0,1.12,0,.216,.344,.143)
   ball(body,cloth,0,1.31,0,.248,.12,.135)
   ball(body,pants,0,.847,0,.193,.122,.135)
-  if(i%3===1)part(body,cloth,0,.875,0,.24,.43,.162,limb19)
+  if(i%3===1&&i%7!==1)part(body,cloth,0,.875,0,.24,.43,.162,limb19)
   ball(body,skin,0,1.427,0,.074,.11,.075)
   ball(body,skin,0,1.585,-.013,.114,.154,.126)
   ball(body,black,0,1.674,.009,.12,.091,.136)
@@ -783,7 +783,7 @@
   if(i%3===1){
    const scarf=i%2?0xf1bb67:0xab304a
    ball(body,scarf,0,1.375,0,.189,.073,.151)
-   ball(body,scarf,.113,1.114,-.117,.057,.279,.034).rotation.z=.14
+   if(i%7!==1)ball(body,scarf,.099,1.144,-.181,.05,.246,.031).rotation.z=.085
   }else if(i%5===2){
    part(body,0x763432,0,1.73,.015,.132,.118,.14,limb19).rotation.z=.1
   }
@@ -794,10 +794,15 @@
    part(leg,pants,0,-.197,0,.091,.415,.099,limb19).rotation.z=Math.PI
    const knee=group(leg);knee.position.y=-.39;knees.push(knee)
    part(knee,pants,0,-.187,0,.071,.39,.078,limb19).rotation.z=Math.PI
-   ball(knee,black,0,-.397,-.041,.078,.059,.144)
+   const shoe=group(knee);shoe.position.y=-.395
+   knee.userData.shoe=shoe.id
+   ball(shoe,black,0,0,-.042,.079,.059,.146)
+   ball(shoe,0xc4baa8,0,-.037,-.049,.08,.023,.149)
+   ball(shoe,0x474344,0,.035,-.08,.058,.03,.069)
    const arm=group(body);arms.push(arm);arm.position.set(d*.212,1.31,0)
    ball(arm,cloth,d*.023,-.12,0,.074,.191,.082)
-   ball(arm,skin,d*.039,-.384,-.045,.05,.158,.056).rotation.x=.32
+   ball(arm,i%2?cloth:skin,d*.039,-.384,-.045,.055,.158,.059).rotation.x=.32
+   if(i%2)ball(arm,0xe6d5bb,d*.039,-.468,-.075,.056,.021,.055).rotation.x=.32
    ball(arm,skin,d*.039,-.535,-.101,.049,.076,.047)
   }
   // Rotate shoulders independently from the hip joints and bend at the elbows.
@@ -819,21 +824,32 @@
  })
  // Interpolate the original Blender curves by distance, independent of FPS.
  function pose(curve,phase){
-  const frame=(phase-Math.floor(phase))*curve.length,i=Math.floor(frame)
-  return curve[i]+(curve[(i+1)%curve.length]-curve[i])*(frame-i)
+  const frame=(phase-Math.floor(phase))*curve.length,i=Math.floor(frame)%curve.length
+  // Periodic cubic interpolation keeps joint velocity continuous at each key.
+  const n=curve.length,t=frame-Math.floor(frame)
+  const a=curve[(i+n-1)%n],b=curve[i],c=curve[(i+1)%n],d=curve[(i+2)%n]
+  return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
  }
  function walkCycle(body,legs,knees,arms,phase,run=false){
   const c=motionClips
   body.userData.running=run
   const chest=body.getObjectById(body.userData.chestId)
   chest.rotation.set(run?-.18:-.035,-1.65*pose(c.pelvis,phase),0)
+  if(body.userData.portraitId){
+   const head=chest.getObjectById(body.userData.portraitId)
+   blink(head)
+   head.rotation.y=Math.PI+.14*Math.sin(walkTime*.91+body.id)+.6*pose(c.pelvis,phase)
+   head.rotation.x=(run?.14:.025)+.022*Math.sin(phase*4*Math.PI)
+  }
   body.position.y+=pose(run?c.runRise:c.hipRise,phase)
   body.rotation.y+=pose(c.pelvis,phase)
-  body.rotation.z=.022*Math.sin(phase*Math.PI*2)
+  body.rotation.z=.022*Math.sin(phase*Math.PI*2)+pose(c.shoulderRoll,phase)*.4
   for(let side=0;side<2;side++){
    const t=phase+side*.5
    legs[side].rotation.x=pose(run?c.runThigh:c.thigh,t)
    knees[side].rotation.x=pose(run?c.runKnee:c.knee,t)
+   const shoe=knees[side].getObjectById(knees[side].userData.shoe)
+   shoe.rotation.x=-legs[side].rotation.x-knees[side].rotation.x-pose(run?c.runPitch:c.anklePitch,t)
    arms[side].rotation.x=pose(run?c.runArm:c.shoulder,t)
    arms[side].getObjectById(arms[side].userData.elbowId).rotation.x=run?1.01:.09+.11*Math.cos(t*2*Math.PI)
   }
@@ -1503,6 +1519,123 @@
  const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder)
  return loader
  }
+ // Share Blender meshes across the crowd. Each skinned bike uses the same rider.
+ let wardrobe,casualHead,casualJacket
+ function portrait(style){
+  const head=new T.Group()
+  for(const prefix of ['Face','Hair'])head.add(wardrobe.getObjectByName(prefix+style).clone())
+  const lids=wardrobe.getObjectByName('Lids'+style).clone()
+  lids.visible=false;head.add(lids)
+  head.userData.lidsId=lids.id
+  const neck=part(head,[0xb87b59,0x985f41,0xc78c61][style],0,-.115,-.011,.061,.086,.057,oval19)
+  neck.castShadow=true
+  return head
+ }
+ const fabric=[0x6089aa,0xae5946,0xb99854,0x487964,0x975676,0x4a5065]
+ function blink(head){
+  const lids=head.getObjectById(head.userData.lidsId)
+  const t=(walkTime+head.id*.723)%4.39
+  lids.visible=t<.155
+  if(lids.visible){
+   lids.scale.y=Math.sin(t*Math.PI/.155)
+   lids.position.y=.009*(1-lids.scale.y)
+  }
+ }
+ function coat(index){
+  const obj=new T.Group(),cloth=wardrobe.getObjectByName('Jacket').clone()
+  cloth.material=cloth.material.clone()
+  cloth.material.color.setHex(fabric[index]).multiplyScalar(1.75)
+  obj.add(cloth,wardrobe.getObjectByName('Trim').clone())
+  return obj
+ }
+ async function dressScene(){
+  try{
+   const loader=await(loaderPromise??=makeLoader())
+   wardrobe=(await loader.loadAsync('people.glb?v=33')).scene
+   wardrobe.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
+   casualHead=portrait(0)
+   casualHead.rotation.y=Math.PI
+   casualHead.position.set(0,1.56,-.125)
+   seat.add(casualHead)
+   casualJacket=coat(jacketIndex)
+   casualJacket.rotation.set(.36,Math.PI,0,'YXZ')
+   casualJacket.position.set(0,1.04,.1)
+   casualJacket.scale.set(1.26,1.05,1.26)
+   seat.add(casualJacket)
+   for(const [i,{body}] of walkers.entries()){
+    const chest=body.getObjectById(body.userData.chestId)
+    const style=i%3
+    for(const o of chest.children)if(o.position.y>.62)o.visible=false
+    const head=portrait(style)
+    head.position.set(0,.692,-.016);head.rotation.y=Math.PI
+    head.scale.setScalar(1.05);chest.add(head)
+    body.userData.portraitId=head.id
+    const shirt=coat(i%fabric.length)
+    shirt.rotation.y=Math.PI;shirt.position.y=.046
+    shirt.scale.set(1.19,.98,1.16)
+    if(i%3===1&&i%7!==1)shirt.children[1].visible=false
+    chest.add(shirt)
+   }
+  }catch(error){console.warn('Using basic clothing',error.message)}
+ }
+
+ void dressScene()
+ // Keep the original helmet mesh while riding. On foot omit the helmet,
+ // including the chin guard that is partly weighted to the neck.
+ function tailor(mesh){
+  const base=mesh.geometry,cut=base.clone()
+  const {skinIndex,skinWeight,position}=cut.attributes
+  const neck=new Set(['head','neck','eye_L','eye_R','jaw'])
+  const omit=new Uint8Array(position.count),indices=[]
+  for(let i=0;i<position.count;i++){
+   let top=0,torso=0
+   for(let j=0;j<4;j++){
+    const name=mesh.skeleton.bones[skinIndex.getComponent(i,j)].name
+    const weight=skinWeight.getComponent(i,j)
+    if(neck.has(name))top+=weight
+    if(['chest','spine','spine1'].includes(name))torso+=weight
+   }
+   if(top>.18)omit[i]=1
+   // Fold the raised suit collar underneath the knit layer in bind space.
+   const y=position.getY(i)
+   if(y>.66&&Math.abs(position.getX(i))<.16)position.setY(i,.66+.13*(y-.66))
+   position.setZ(i,position.getZ(i)*(1-.37*torso))
+   position.setX(i,position.getX(i)*(1-.14*torso))
+  }
+  const src=base.index.array
+  for(let i=0;i<src.length;i+=3){
+   const a=src[i],b=src[i+1],c=src[i+2]
+   if(!omit[a]&&!omit[b]&&!omit[c])indices.push(a,b,c)
+  }
+  cut.setIndex(indices)
+  return {mesh,base,cut}
+ }
+ function dressRider(b,person){
+  if(!wardrobe)return false
+  if(!person.userData.outfit){
+   const head=portrait(0),jacket=coat(jacketIndex)
+   b.head.parent.add(head)
+   head.position.copy(b.head.position);head.position.y+=.021;head.quaternion.copy(b.head.quaternion)
+   b.spine.add(jacket)
+   const cowl=wardrobe.getObjectByName('Cowl').clone()
+   b.neck.add(cowl)
+   cowl.position.y=.036
+   const layers=[]
+   person.traverse(o=>{if(o.isSkinnedMesh)layers.push(tailor(o))})
+   jacket.scale.set(1.08,1.04,1.14)
+   jacket.position.z=.016
+   person.userData.outfit={head,jacket,layers,cowl}
+  }
+  const {head,jacket,layers,cowl}=person.userData.outfit
+  head.visible=walking&&transfer>.78
+  cowl.visible=head.visible
+  if(head.visible)blink(head)
+  for(const {mesh,base,cut} of layers)mesh.geometry=head.visible?cut:base
+  head.rotation.x=.13+.015*Math.sin(walkTime*2.5)
+  jacket.visible=!cockpit
+  jacket.children[0].material.color.setHex(fabric[jacketIndex]).multiplyScalar(1.75)
+  return head.visible
+ }
  const actors20=[]
  async function visitor20(name,slot){
   try{
@@ -1517,6 +1650,11 @@
     const {clone}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
     for(let j=1;j<=2;j++){
      const copy=clone(model),player=new T.AnimationMixer(copy)
+     copy.traverse(o=>{
+      if(!o.isMesh||!o.material.color)return
+      o.material=o.material.clone()
+      o.material.color.multiply(new T.Color(j===1?0xffddc4:0xc5e0fa))
+     })
      copy.scale.multiplyScalar(j===1?.956:1.038)
      player.clipAction(clip).play();player.setTime(j*.33)
      copy.visible=false;city.add(copy)
@@ -1636,7 +1774,7 @@
    const f=t*(curve.length-1),j=Math.floor(f)
    return curve[j]+(curve[Math.min(j+1,curve.length-1)]-curve[j])*(f-j)
   }
-  const phase=stridePhase,run=clamp((v-1.6)/2.5,0,1),move=clamp(v/1.1,0,1)
+  const phase=stridePhase,run=gaitMix,move=gaitWeight
   const mix=(a,b)=>a+(b-a)*run
   const x=roam.u-stopPoint.u,z=roam.z-stopPoint.z
   const ca=Math.cos(stopPoint.angle),sa=Math.sin(stopPoint.angle)
@@ -1660,7 +1798,7 @@
     const sz=d>0?-.19:sample(c.swingZ)+([.044,-.155,-.21][i]-.04)*(1-weight)
     footGoal.set(sx-hipX,sy-sample(c.lift)-([-.105,.055,-.028][i])*(1-weight),sz-hipZ-[-.245,-.13,-.19][i]*(1-weight))
    }
-   return {footGoal,handGoal,toe:height*1.55}
+   return {footGoal,handGoal,toe:move*mix(pose(c.anklePitch,cycle),pose(c.runPitch,cycle))}
   }
   return {hipX:hipX+sway*Math.cos(yaw),hipZ:hipZ+sway*Math.sin(yaw),yaw,rise:rise+sample(c.lift),bend:swing+weight*(.205+run*.19),weight,release,targets}
  }
@@ -1682,6 +1820,7 @@
   rearKit.position.set(0,[.65,.86,.79][i],axles[1].z-axles[1].r-.018)
   rearKit.rotation.x=.15
   pack.visible=rearKit.visible=!cockpit
+  dressRider(b,person)
   b.head.scale.setScalar(cockpit?.001:1)
   axles.forEach(({w,y,r,z,q},j)=>{
    w.position.y=y+unsprung[j]-bounce-z*Math.sin(pitch)
@@ -1693,8 +1832,9 @@
   const leanForward=([.18,.29,.68][i]+v*.002-loadShift*.007)*(1-weight)+(stride?.bend||0)+pose(motionClips.riderChest,breath)
   person.rotation.y=stride?.yaw||0
   person.position.set(stride?.hipX??(-lean*.032),[-.105,.055,-.028][i]*(1-weight)+(stride?.rise||0),[-.245,-.13,-.19][i]*(1-weight)+(stride?.hipZ||0))
-  b.spine.rotation.set(leanForward,0,-lean*.12)
-  b.neck.rotation.set(pose(motionClips.riderHead,breath)-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+clamp(-lookX*.27,-.52,.52),0)
+  const twist=walking?pose(motionClips.pelvis,stridePhase)*gaitWeight:0
+  b.spine.rotation.set(leanForward,-twist*1.35,-lean*.12+twist*.31)
+  b.neck.rotation.set(pose(motionClips.riderHead,breath)-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+twist-Math.sin(lookX)*.31,0)
   hd.worldToLocal(b.neck.getWorldPosition(neckPoint))
   pack.position.copy(neckPoint)
   pack.position.y-=.193*Math.cos(leanForward)-.17*Math.sin(leanForward)
@@ -1750,10 +1890,17 @@
   }
  }
  let followAngle=null,followSpeed=0,followBank=0
+ let zoomFoot=0,zoomGoal=0
+ canvas.addEventListener('wheel',e=>{
+  if(!walking||festival||paused||e.ctrlKey||transfer<1)return
+  e.preventDefault()
+  zoomGoal=clamp(zoomGoal-e.deltaY*(e.deltaMode?.045:.0013),0,1)
+  center.hidden=false
+ },{passive:false})
  let gaze=null,lookX=0,lookY=0
  const center=$('centerView')
  function resetView(){
-  followAngle=null;gaze=null;lookX=lookY=0;center.hidden=true
+  zoomFoot=zoomGoal=0;followAngle=null;gaze=null;lookX=lookY=0;center.hidden=true
  }
  globalThis.recenterRide=resetView
  center.onclick=resetView
@@ -1799,7 +1946,7 @@
    return
   }
   if(lookX||lookY){
-   const pivot=origin.clone().setY(1.23)
+   const pivot=origin.clone().setY(1.23+zoomFoot*.33)
    const orbit=new T.Spherical().setFromVector3(cam.position.clone().sub(pivot))
    orbit.theta-=lookX
    orbit.phi=clamp(orbit.phi-lookY,.055,Math.PI/2-.025)
@@ -1873,7 +2020,11 @@
     const phase=walkTime*pace/((jogging?2.24:1.34)*body.scale.x)+n*.37
     body.visible=true
     body.position.set(sidewalk.u,.087,-sidewalk.z)
-    body.rotation.set(0,sidewalk.angle+(direction<0?Math.PI:0),0,'YXZ')
+    const heading=sidewalk.angle+(direction<0?Math.PI:0)
+    const prev=body.userData.heading??heading
+    const delta=Math.atan2(Math.sin(heading-prev),Math.cos(heading-prev))
+    body.userData.heading=prev+delta*(1-Math.exp(-dt*9))
+    body.rotation.set(0,body.userData.heading,0,'YXZ')
     walkCycle(body,legs,knees,arms,phase,jogging)
     continue
    }
@@ -1958,6 +2109,14 @@
   upper.rotation.set((model===2?-.17:model===1?.06:0)+loadShift*.006-v*.002-pose(motionClips.riderChest,walkTime*.29),-lean*.065,-lean*.095)
   upper.position.y=.91+.004*Math.sin(walkTime*3)-bounce*.35
   helmet.rotation.set(-upper.rotation.x*.75-pitch,-lean*.33,lean*.1)
+  if(casualHead){
+   casualHead.visible=walking&&transfer>.78
+   helmet.visible=!casualHead.visible
+   blink(casualHead)
+   casualHead.rotation.x=helmet.rotation.x*.7
+   casualHead.rotation.y=Math.PI+Math.sin(walkTime*.94)*.07
+   casualJacket.children[0].material.color.setHex(fabric[jacketIndex]).multiplyScalar(1.75)
+  }
   const onFoot=walking?footPose(Math.min(2,model)):null
   rider.position.set(0,0,0);rider.rotation.y=0
   if(onFoot){
@@ -2060,9 +2219,10 @@
    gauge.visible=false
    const pull=transfer*transfer*(3-2*transfer)
    const yaw=angle+.52*Math.sin(transfer*Math.PI)
-   const radius=3.98-(cam.aspect<.78?.18:.72)*pull
-   cam.position.set(origin.x+Math.sin(yaw)*radius,2.23-.24*pull,origin.z+Math.cos(yaw)*radius)
-   cam.lookAt(origin.x,1.23-.12*pull,origin.z)
+   zoomFoot+=((transferDir||approach?0:zoomGoal)-zoomFoot)*(1-Math.exp(-dt*10))
+   const radius=T.MathUtils.lerp(3.98-(cam.aspect<.78?.18:.72)*pull,1.04,zoomFoot)
+   cam.position.set(origin.x+Math.sin(yaw)*radius,2.23-.24*pull-.29*zoomFoot,origin.z+Math.cos(yaw)*radius)
+   cam.lookAt(origin.x,1.23-.12*pull+.45*zoomFoot,origin.z)
    if(hd.visible){
     hd.position.copy(parkedAt);hd.rotation.set(0,stopPoint.angle+Math.PI,0)
     hd.position.y=.07

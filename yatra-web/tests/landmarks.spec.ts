@@ -157,12 +157,24 @@ test("dismount, walk, run, return to the parked bike and ride again", async ({pa
   test.setTimeout(60000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
+  const clothing = page.waitForResponse(r => r.url().includes("/ride/people.glb"));
+  page.on("console", msg => {
+    if (msg.text().includes("Using basic clothing")) errors.push(msg.text());
+  });
   await page.goto("/ride/");
+  expect((await clothing).ok()).toBeTruthy();
   await page.click("#startPlace");
   const key = page.keyboard;
   await key.press("e");
   await expect(page.locator("#tip")).toHaveText(/Getting off/);
   await expect(page.locator("#meter")).toContainText("Get back on");
+  await page.mouse.move(550,350);
+  await key.press("Home");
+  await expect(page.locator("#centerView")).toBeHidden();
+  await page.mouse.wheel(0,-620);
+  await expect(page.locator("#centerView")).toBeVisible();
+  await key.press("Home");
+  await expect(page.locator("#centerView")).toBeHidden();
   await key.down("w");
   await expect(page.locator("#speed")).toHaveText(/[56]/);
   await key.down("Shift");
