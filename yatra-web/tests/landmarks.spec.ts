@@ -152,3 +152,35 @@ test("upper screen free look and ride controls", async ({page}) => {
   for (const id of ["plusAtlas","minusAtlas","locateAtlas","fitAtlas","closeAtlas"]) await page.click("#"+id);
   expect(errors).toEqual([]);
 });
+
+test("dismount, walk, run, return to the parked bike and ride again", async ({page}) => {
+  test.setTimeout(60000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/ride/");
+  await page.click("#startPlace");
+  const key = page.keyboard;
+  await key.press("e");
+  await expect(page.locator("#tip")).toHaveText(/Getting off/);
+  await expect(page.locator("#meter")).toContainText("Get back on");
+  await key.down("w");
+  await expect(page.locator("#speed")).toHaveText(/[56]/);
+  await key.down("Shift");
+  await expect(page.locator("#speed")).toHaveText("15");
+  await expect(page.locator("#meter")).toContainText("Vehicle");
+  await key.up("w");
+  await key.up("Shift");
+  await expect(page.locator("#speed")).toHaveText("0");
+  await key.press("e");
+  await expect(page.locator("#meter")).toContainText("Move closer");
+  await key.down("s");
+  await expect(page.locator("#meter")).toContainText("Get back on",{timeout:15000});
+  await key.up("s");
+  await key.press("e");
+  await expect(page.locator("#tip")).toContainText("Getting on");
+  await expect(page.locator("#gas")).toHaveText("W Ride");
+  await key.down("w");
+  await expect(page.locator("#name")).toContainText(/[1-9]\d* m explored/);
+  await key.up("w");
+  expect(errors).toEqual([]);
+});

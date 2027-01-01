@@ -800,6 +800,21 @@
    ball(arm,skin,d*.039,-.384,-.045,.05,.158,.056).rotation.x=.32
    ball(arm,skin,d*.039,-.535,-.101,.049,.076,.047)
   }
+  // Rotate shoulders independently from the hip joints and bend at the elbows.
+  const chest=group(body);chest.position.y=.89
+  for(const child of [...body.children]){
+   if(child===chest||legs.includes(child)||child.position.y<.9)continue
+   chest.add(child);child.position.y-=.89
+  }
+  body.userData.chestId=chest.id
+  for(const arm of arms){
+   const elbow=group(arm);elbow.position.y=-.255
+   for(const child of [...arm.children]){
+    if(child===elbow||child.position.y>-.26)continue
+    elbow.add(child);child.position.y+=.255
+   }
+   arm.userData.elbowId=elbow.id
+  }
   return {body,legs,arms,knees,start:i*65+10,side:i%2?1:-1}
  })
  // Interpolate the original Blender curves by distance, independent of FPS.
@@ -807,16 +822,20 @@
   const frame=(phase-Math.floor(phase))*curve.length,i=Math.floor(frame)
   return curve[i]+(curve[(i+1)%curve.length]-curve[i])*(frame-i)
  }
- function walkCycle(body,legs,knees,arms,phase){
+ function walkCycle(body,legs,knees,arms,phase,run=false){
   const c=motionClips
-  body.position.y+=pose(c.hipRise,phase)
+  body.userData.running=run
+  const chest=body.getObjectById(body.userData.chestId)
+  chest.rotation.set(run?-.18:-.035,-1.65*pose(c.pelvis,phase),0)
+  body.position.y+=pose(run?c.runRise:c.hipRise,phase)
   body.rotation.y+=pose(c.pelvis,phase)
   body.rotation.z=.022*Math.sin(phase*Math.PI*2)
   for(let side=0;side<2;side++){
    const t=phase+side*.5
-   legs[side].rotation.x=pose(c.thigh,t)
-   knees[side].rotation.x=pose(c.knee,t)
-   arms[side].rotation.x=pose(c.shoulder,t)
+   legs[side].rotation.x=pose(run?c.runThigh:c.thigh,t)
+   knees[side].rotation.x=pose(run?c.runKnee:c.knee,t)
+   arms[side].rotation.x=pose(run?c.runArm:c.shoulder,t)
+   arms[side].getObjectById(arms[side].userData.elbowId).rotation.x=run?1.01:.09+.11*Math.cos(t*2*Math.PI)
   }
  }
 
@@ -1245,12 +1264,19 @@
   const boot=part(rider,rubber,0,0,0,.078,.072,.151,sphere)
   const knee=part(rider,black,0,0,0,.082,.098,.085,sphere)
   const elbow=part(rider,black,0,0,0,.073,.077,.075,sphere)
-  const hand=part(moto,rubber,d*.35,1.045,-.44,.072,.057,.079,sphere)
+  const hand=part(rider,rubber,d*.35,1.045,-.44,.072,.057,.079,sphere)
   const shoulder=new V(),joint=new V(),hip=new V(d*.11,.91,.19)
   part(seat,jacket,d*.165,1.307,-.044,.108,.096,.118,sphere)
   part(seat,0xabb7ae,d*.184,1.36,-.026,.085,.026,.179,sphere)
   pipe(moto,metal,.019,[d*.15,.312,.12],[d*.275,.312,.12])
-  limbs.push(()=>{
+  limbs.push((stride)=>{
+   const goals=stride?.targets(-d)
+   hip.set(d*.11,.91,.19)
+   hand.position.set(d*.35,1.045,-.44)
+   if(goals){
+    const h=goals.handGoal
+    hand.position.sub(rider.position).lerp(new V(-h.x,h.y,-h.z),stride.release)
+   }
    shoulder.set(d*.18,.4,-.246).applyQuaternion(upper.quaternion).add(upper.position)
    joint.lerpVectors(shoulder,hand.position,.53)
    joint.x+=d*.068;joint.y-=.091;joint.z+=.086
@@ -1259,6 +1285,15 @@
    knee.position.set(d*(.222+.057*down),.644-.15*down,-.14+.11*down)
    boot.position.set(d*(.214+.112*down),.37-.296*down,.076+.094*down)
    boot.rotation.x=-.14*(1-down)
+   if(goals){
+    const f=goals.footGoal
+    boot.position.set(-f.x,f.y,-f.z);boot.rotation.x=-goals.toe
+    const axis=boot.position.clone().sub(hip),length=axis.length()
+    axis.normalize()
+    const pole=new V(d*.09,0,-1)
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+    knee.position.lerpVectors(hip,boot.position,.5).addScaledVector(pole,Math.sqrt(Math.max(.001,.42*.42-length*length*.25)))
+   }
    thigh(hip,knee.position);shin(knee.position,boot.position)
   })
  }
@@ -1423,6 +1458,8 @@
   const fender=mesh(moto,new T.CylinderGeometry(.423,.423,.174,36,1,true,-1.12,2.24),new T.MeshStandardMaterial({color:black,side:T.DoubleSide}),0,.33,z)
   fender.rotation.set(-Math.PI/2,0,Math.PI/2)
  }
+ const contact=part(city,new T.MeshBasicMaterial({color:0x101723,transparent:true,opacity:.32,depthWrite:false}),0,0,0,.29,.007,.38,oval19)
+ contact.visible=false
  const shade=part(city,new T.MeshBasicMaterial({color:0x090d15,transparent:true,opacity:.55}),0,.009,0,.46,.005,1.12,sphere)
  let width=0,height=0,quality=1,samples=0,elapsed=0,fastWindows=0
  function adapt(ms){
@@ -1475,14 +1512,24 @@
    if(!clip)throw Error('No walk cycle')
    const model=glb.scene,mixer=new T.AnimationMixer(model)
    mixer.clipAction(clip).play();model.visible=false;city.add(model)
-   actors20[slot]={model,mixer}
+   actors20[slot]={model,mixer,period:clip.duration}
+   if(!lite){
+    const {clone}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+    for(let j=1;j<=2;j++){
+     const copy=clone(model),player=new T.AnimationMixer(copy)
+     copy.scale.multiplyScalar(j===1?.956:1.038)
+     player.clipAction(clip).play();player.setTime(j*.33)
+     copy.visible=false;city.add(copy)
+     actors20[slot+2*j]={model:copy,mixer:player,period:clip.duration}
+    }
+   }
   }catch(e){console.warn('Pedestrian fallback',e.message)}
  }
  let requested20=0
  function animate20(origin,dt){
   if(!requested20){requested20=1;visitor20('casual-walker',0)}
   if(!lite&&requested20===1&&actors20[0]){requested20=2;visitor20('hiker',1)}
-  const candidates=walkers.filter(w=>w.body.visible&&w.body.position.distanceToSquared(origin)<900)
+  const candidates=walkers.filter(w=>w.body.visible&&!w.body.userData.running&&w.body.position.distanceToSquared(origin)<900)
   candidates.sort((a,b)=>a.body.position.distanceToSquared(origin)-b.body.position.distanceToSquared(origin))
   let count=0
   actors20.forEach((actor,i)=>{
@@ -1497,7 +1544,7 @@
    model.rotation.y=b.rotation.y+Math.PI
    if(actor.last!==w){actor.last=w;actor.previous=b.position.clone()}
    const moved=b.position.distanceTo(actor.previous)
-   if(!paused&&moved<1)mixer.update(moved/1.32)
+   if(!paused&&moved<1)mixer.update(moved*actor.period/(1.32*model.scale.x))
    actor.previous.copy(b.position)
    b.visible=false;w.imported=true;count++
   })
@@ -1519,8 +1566,12 @@
     if(o.isMesh)o.castShadow=o.receiveShadow=true
     if(o.isBone)bones[o.name]=o
    })
+   for(const side of ['L','R']){
+    const ankle=bones['foot_'+side]
+    ankle.userData.rest??=person.getWorldQuaternion(new T.Quaternion()).invert().multiply(ankle.getWorldQuaternion(new T.Quaternion()))
+   }
    body.visible=false;hd.add(body,person)
-   cache[i]={body,person,axles,bones}
+   cache[i]={body,person,axles,bones,stand}
   }catch(e){console.warn('Using built-in motorcycle',e.message)}
  }
  const axisX=new V(1,0,0),axleQ=new T.Quaternion()
@@ -1578,12 +1629,49 @@
   label(keys.s||keys.hard?'BRAKE':'',500,222,20,keys.s?'#ff5942':accent)
   screen.needsUpdate=true
  }
+ // In bike coordinates, +X is the rider's left and +Z points forward.
+ function footPose(i){
+  const c=motionClips,t=transfer
+  function sample(curve){
+   const f=t*(curve.length-1),j=Math.floor(f)
+   return curve[j]+(curve[Math.min(j+1,curve.length-1)]-curve[j])*(f-j)
+  }
+  const phase=stridePhase,run=clamp((v-1.6)/2.5,0,1),move=clamp(v/1.1,0,1)
+  const mix=(a,b)=>a+(b-a)*run
+  const x=roam.u-stopPoint.u,z=roam.z-stopPoint.z
+  const ca=Math.cos(stopPoint.angle),sa=Math.sin(stopPoint.angle)
+  const weight=sample(c.weight),swing=sample(c.bend)
+  const hipX=t<1?.7*weight:-x*ca-z*sa
+  const hipZ=t<1?-.19*weight:-x*sa+z*ca
+  const rise=mix(pose(c.hipRise,phase)-.035,pose(c.runRise,phase)-.03)*move
+  const yaw=roam.angle-stopPoint.angle
+  const release=sample(c.release)
+  const sway=.024*Math.sin(phase*2*Math.PI)*move
+  function targets(d){
+   const cycle=phase+(d<0?.5:0)
+   const forward=mix(pose(c.walkFoot,cycle),pose(c.runFoot,cycle)*.78)*move
+   const height=mix(pose(c.walkToe,cycle),pose(c.runToe,cycle)*.67)*move
+   const footGoal=new V(d*.106,.092+height-rise,forward)
+   const arm=mix(pose(c.shoulder,cycle),pose(c.runArm,cycle))*move
+   const handGoal=new V(d*.254,.873+.34*run+.09*Math.abs(arm)-rise,.09+arm*.6+.29*run)
+   if(t<1){
+    const sx=d>0?sample(c.support):sample(c.swingX)
+    const sy=d>0?.092:sample(c.swingY)+([.365,.475,.425][i]-.36)*(1-weight)
+    const sz=d>0?-.19:sample(c.swingZ)+([.044,-.155,-.21][i]-.04)*(1-weight)
+    footGoal.set(sx-hipX,sy-sample(c.lift)-([-.105,.055,-.028][i])*(1-weight),sz-hipZ-[-.245,-.13,-.19][i]*(1-weight))
+   }
+   return {footGoal,handGoal,toe:height*1.55}
+  }
+  return {hipX:hipX+sway*Math.cos(yaw),hipZ:hipZ+sway*Math.sin(yaw),yaw,rise:rise+sample(c.lift),bend:swing+weight*(.205+run*.19),weight,release,targets}
+ }
  function imported(i,origin,angle,distance){
   if(lite){hd.visible=false;return}
   if(i<3&&!cache[i])loadBike(i)
   const bike=cache[i]
   hd.visible=!!bike
   if(!hd.visible)return
+  if(bike.stand)bike.stand.visible=walking&&transfer>.3
+  bike.body.rotation.z=walking ? .062*transfer : 0
   if(activeBike!==bike){
    if(activeBike)activeBike.body.visible=false
    activeBike=bike;bike.body.visible=true
@@ -1600,24 +1688,32 @@
    w.quaternion.copy(q).premultiply(axleQ.setFromAxisAngle(axisX,distance/r))
   })
   const breath=walkTime*.29
-  const leanForward=[.18,.29,.68][i]+v*.002-loadShift*.007+pose(motionClips.riderChest,breath)
-  person.position.x=-lean*.032
-  person.position.set(0,[-.105,.055,-.028][i],[-.245,-.13,-.19][i])
+  const stride=walking?footPose(i):null
+  const weight=stride?.weight||0
+  const leanForward=([.18,.29,.68][i]+v*.002-loadShift*.007)*(1-weight)+(stride?.bend||0)+pose(motionClips.riderChest,breath)
+  person.rotation.y=stride?.yaw||0
+  person.position.set(stride?.hipX??(-lean*.032),[-.105,.055,-.028][i]*(1-weight)+(stride?.rise||0),[-.245,-.13,-.19][i]*(1-weight)+(stride?.hipZ||0))
   b.spine.rotation.set(leanForward,0,-lean*.12)
   b.neck.rotation.set(pose(motionClips.riderHead,breath)-leanForward*.78,lean*.36+.09*Math.sin(walkTime*1.25)+clamp(-lookX*.27,-.52,.52),0)
   hd.worldToLocal(b.neck.getWorldPosition(neckPoint))
   pack.position.copy(neckPoint)
   pack.position.y-=.193*Math.cos(leanForward)-.17*Math.sin(leanForward)
-  pack.position.z-=.127*Math.cos(leanForward)+.193*Math.sin(leanForward)
-  pack.rotation.set(leanForward,0,-lean*.12)
+  const behind=.127*Math.cos(leanForward)+.193*Math.sin(leanForward)
+  pack.position.z-=behind*Math.cos(person.rotation.y)
+  pack.position.x-=behind*Math.sin(person.rotation.y)
+  pack.rotation.set(leanForward,person.rotation.y,-lean*.12,'YXZ')
   for(const side of ['L','R']){
    const d=side==='L'?1:-1,down=side==='L'?foot:0
    const target=new V(d*[.357,.349,.286][i],[1.124,1.224,.887][i],[.115,.212,.336][i]).sub(person.position)
-   poseChain(person,b['upperarm_'+side],b['forearm_'+side],b['hand_'+side],target,new V(d*.5,-1,-.6))
+   const goals=stride?.targets(d)
+   if(goals)target.lerp(goals.handGoal,stride.release)
+   poseChain(person,b['upperarm_'+side],b['forearm_'+side],b['hand_'+side],target,new V(d*(stride?.19:.5),-1,-.6))
    const boot=new V(d*(.224+.064*down),[.365,.475,.425][i]*(1-down)+(.091-bounce)*down,[.044,-.155,-.21][i]*(1-down)-.19*down).sub(person.position)
-   poseChain(person,b['thigh_'+side],b['calf_'+side],b['foot_'+side],boot,new V(.36*d,0,1))
+   if(goals)boot.copy(goals.footGoal)
+   poseChain(person,b['thigh_'+side],b['calf_'+side],b['foot_'+side],boot,new V((.36-.32*weight)*d,0,1))
    const ankle=b['foot_'+side]
    ankle.quaternion.copy(ankle.parent.getWorldQuaternion(P).invert().multiply(person.getWorldQuaternion(Q)))
+   ankle.quaternion.multiply(axleQ.setFromAxisAngle(axisX,goals?.toe||0)).multiply(ankle.userData.rest)
   }
  }
  // Four degrees of freedom around static sag: sprung heave, pitch and two axles.
@@ -1666,7 +1762,7 @@
  })
  function rotateView(x,y){
   lookX=(lookX+x)%(Math.PI*2)
-  lookY=clamp(lookY+y,cockpit||walking?-1.38:-.42,1.06)
+  lookY=clamp(lookY+y,cockpit||festival?-1.38:-.42,1.06)
   center.hidden=false
   if(roam)roam.arrival=-Infinity
  }
@@ -1745,9 +1841,11 @@
   }
   const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/1000);lastDraw=now
   if(!paused)walkTime+=dt
-  const z=roam?roam.z:south(pos),distance=roam?roam.distance:pos
+  const z=roam?roam.z:south(pos),distance=walking&&!festival?stopPoint.distance:roam?roam.distance:pos
   streets.visible=!!roam
   const origin=roam?new V(roam.u,.07,-z):at(pos,x)
+  contact.visible=walking&&!festival&&transfer>.22
+  contact.position.copy(origin);contact.position.y=.084
   if(globalThis.cityWalking?.festival()){
    fair??=buildFair();eyes(origin,roam.angle);freeLook(true,dt,origin);renderer.render(fair,cam);return
   }
@@ -1767,15 +1865,16 @@
    const n=pedestrian++
    // Walk along pavements in both directions, with independent stride lengths.
    const direction=n%4<2?1:-1
-   const pace=1.08+.09*(n%5)
+   const jogging=n%7===1
+   const pace=jogging?3.15:1.08+.09*(n%5)
    const pathDistance=10+Math.floor(n/2)*97+(n%2)*8+direction*walkTime*pace
    const sidewalk=roam&&globalThis.cityGuide?.along(pathDistance,side*(4.77+n%3*.19))
    if(sidewalk&&Math.hypot(sidewalk.u-roam.u,sidewalk.z-z)<80){
-    const phase=walkTime*pace/(1.34*body.scale.x)+n*.37
+    const phase=walkTime*pace/((jogging?2.24:1.34)*body.scale.x)+n*.37
     body.visible=true
     body.position.set(sidewalk.u,.087,-sidewalk.z)
     body.rotation.set(0,sidewalk.angle+(direction<0?Math.PI:0),0,'YXZ')
-    walkCycle(body,legs,knees,arms,phase)
+    walkCycle(body,legs,knees,arms,phase,jogging)
     continue
    }
    const p=quarter.visible&&crowd[n]
@@ -1859,7 +1958,14 @@
   upper.rotation.set((model===2?-.17:model===1?.06:0)+loadShift*.006-v*.002-pose(motionClips.riderChest,walkTime*.29),-lean*.065,-lean*.095)
   upper.position.y=.91+.004*Math.sin(walkTime*3)-bounce*.35
   helmet.rotation.set(-upper.rotation.x*.75-pitch,-lean*.33,lean*.1)
-  for(const pose of limbs)pose()
+  const onFoot=walking?footPose(Math.min(2,model)):null
+  rider.position.set(0,0,0);rider.rotation.y=0
+  if(onFoot){
+   rider.position.set(-onFoot.hipX,onFoot.rise,-onFoot.hipZ)
+   rider.rotation.y=onFoot.yaw
+   upper.rotation.x=.46*onFoot.weight-onFoot.bend
+  }
+  for(const move of limbs)move(onFoot)
   tail.material.emissiveIntensity=keys.s||keys.hard?3:.55
   shade.position.copy(origin);shade.position.y+=.009;shade.rotation.y=angle
   const speed=Math.round(v*3.6),gear=model===3?'D':speed<2?'N':Math.min(6,1+Math.floor(speed/18))
@@ -1892,7 +1998,13 @@
   car.position.copy(origin);car.rotation.y=angle-lean*.035;car.rotation.z=-lean*.022
   for(const tire of tires)tire.rotation.x=-distance/.34
   scooter.visible=config[0]===3
-  imported(model,origin,angle,distance)
+  const parkedAt=walking?new V(stopPoint.u,.07,-stopPoint.z):origin
+  if(walking){
+   moto.position.copy(parkedAt);moto.rotation.set(0,stopPoint.angle,0)
+   car.position.copy(parkedAt);car.rotation.y=stopPoint.angle
+   shade.position.copy(parkedAt);shade.position.y+=.009;shade.rotation.y=stopPoint.angle
+  }
+  imported(model,parkedAt,walking?stopPoint.angle:angle,walking?stopPoint.distance:distance)
   instruments(model,speed,gear,rpm)
   moto.visible=!driving&&!hd.visible
   const mount=driving?car:hd.visible?hd:moto
@@ -1905,6 +2017,8 @@
   beam.position.z=driving?-2.05:hd.visible?.94:-.86
   shade.scale.set(driving?1.14:.46,.005,driving?2.37:1.12)
   rider.visible=!cockpit
+  if(driving&&walking){if(rider.parent!==city)city.add(rider);rider.position.copy(origin);rider.rotation.y=angle}
+  else if(rider.parent!==moto)moto.add(rider)
   // Smooth only the chase heading, keeping the player and mouse response immediate.
   const chase=roam&&!walking&&!cockpit
   if(!chase||followAngle===null){
@@ -1943,10 +2057,19 @@
    cam.rotation.set(-[.34,.32,.38][model]+pitch*.45,angle-lean*.1,-lean*.135,'YXZ')
   }
   if(globalThis.cityWalking?.active()){
-   eyes(origin,angle);moto.visible=hd.visible=car.visible=shade.visible=gauge.visible=false
+   gauge.visible=false
+   const pull=transfer*transfer*(3-2*transfer)
+   const yaw=angle+.52*Math.sin(transfer*Math.PI)
+   const radius=3.98-(cam.aspect<.78?.18:.72)*pull
+   cam.position.set(origin.x+Math.sin(yaw)*radius,2.23-.24*pull,origin.z+Math.cos(yaw)*radius)
+   cam.lookAt(origin.x,1.23-.12*pull,origin.z)
+   if(hd.visible){
+    hd.position.copy(parkedAt);hd.rotation.set(0,stopPoint.angle+Math.PI,0)
+    hd.position.y=.07
+   }
    $('dial').style.visibility=''
   }
-  freeLook(cockpit||walking,dt,origin)
+  freeLook(cockpit&&!walking,dt,origin)
   // Lift above the fort perimeter when stopped at the entrance.
   if(roam&&!walking&&!cockpit&&!lookX&&!lookY&&Math.abs(v)<4&&Math.hypot(roam.u-645,roam.z+411)<12){
    const blend=1-Math.max(Math.abs(v)/4,Math.hypot(roam.u-645,roam.z+411)/12)

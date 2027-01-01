@@ -114,6 +114,7 @@ body>header button,body>footer button,#job button,#job summary,#job details{poin
  #centerView{bottom:82px}
 }
 @media(max-height:530px){.ride-cover{display:none}#welcome[open]{display:block;max-width:460px}.launch-form{padding:15px}#welcome h1{font-size:34px}#job{pointer-events:auto}}
+#sprint{position:absolute;left:3%;bottom:100px;padding:9px 15px}@media(max-height:530px){#sprint{left:32%;bottom:74px}}
 </style>
 <canvas id="gl" hidden></canvas><canvas id="city"></canvas>
 <header><b>GALLI</b><small>NEPAL / GALLI</small><span id="cash"></span><button id="garage">Garage</button><button id="cruise">Cruise</button><button id="pause">Menu</button></header>
@@ -129,7 +130,7 @@ body>header button,body>footer button,#job button,#job summary,#job details{poin
 <canvas id="routeSheet" aria-label="Route with delivery stops"></canvas>
 <section id="guidePanel" hidden><input type="search" id="findPlace" placeholder="Find a place · ठाउँ खोज्नुहोस्" aria-label="Find a place"><select id="nearby" aria-label="Nearby places"></select><div><button id="guideTo">Ride there</button> <button id="jumpTo">Start here</button></div><small id="guideStatus" role="status"></small></section><div id="mapTools"><select hidden id="stops3d" aria-label="Jump to a Butwal landmark"></select><button id="minusAtlas" aria-label="Zoom out">−</button><button id="plusAtlas" aria-label="Zoom in">+</button><button id="locateAtlas">Find me</button><button id="city17" hidden>City</button><button id="visit18" hidden>Market galli</button><button id="fitAtlas">Full route</button></div>
 <div id="mapKey"><span style="color:#32c6ff">● You</span>　<span style="color:#dfff64">━ Next stop</span>　<span style="color:#ffba56">● Petrol</span>　M · Close</div></dialog>
-<button hidden id="centerView" title="Recenter camera (Home)">↺ Center view</button><output id="mode" hidden></output>
+<button hidden id="sprint" data-k="shift">Run · Shift</button><button hidden id="centerView" title="Recenter camera (Home)">↺ Center view</button><output id="mode" hidden></output>
 <footer><div><button data-k="a">◀ A</button> <button data-k="d">D ▶</button></div><div id="dial"><span id="speed">0</span><br><small>KM/H</small></div><div><button id="reverse16" data-k="s">S Brake</button> <button data-k="w" id="gas">W Ride</button></div></footer>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · OSRM</a>
 <details id="marketCredit"><summary>Media · <span id="soundState">Credits</span></summary><p>Cropped photo textures: <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Butwal_city.jpg">Butwal city by Pravin.sharma.758</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Jitgadi_Fort.png">Jitgadi Fort by SNOW 977</a> and <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:IMG._Siddha_Baba_Temple.jpg">Siddha Baba Temple by Vedasamrata</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Photo textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Kanti_School_-_panoramio.jpg" target="_blank" rel="noopener">Kanti School by Nirmal Raj Joshi</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Road surface adapted from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality4.jpg" target="_blank" rel="noopener">Butwal Municipality4 by Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Resized, cropped and mapped onto illustrative geometry. <span id="photo19">Butwal textures</span> · Crops and composites from <a href="https://commons.wikimedia.org/wiki/File:Butwal_Municipality1.jpg" target="_blank" rel="noopener">Bhupendra Shrestha</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Market produce by <a href="https://www.pexels.com/photo/vibrant-street-market-scene-in-butwal-nepal-33319752/" target="_blank" rel="noopener">Prekshya Bista</a> · Pexels License.</p>Pedestrians · <a href="https://tevy.dev/models/casual-walker" target="_blank" rel="noopener">Casual Walker</a> and <a href="https://tevy.dev/models/hiker" target="_blank" rel="noopener">Hiker</a> by tevy · CC0. Market galli outlines © OpenStreetMap contributors, ODbL. Estimated heights. Optional audio · 14_durbarsquare_kathmandu.WAV by <a href="https://freesound.org/people/LukeIRL/sounds/176025/" target="_blank" rel="noopener">LukeIRL</a> · Kathmandu, looped preview · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></details>
@@ -466,16 +467,51 @@ function syncMarket(){
  if(paused||!soundOn||document.hidden){marketRequested=false;market.pause()}
  else if(market.paused&&!marketRequested){marketRequested=true;market.play().catch(()=>{})}
 }
+let stopPoint=null,transfer=0,transferDir=0,approach=null,walkSpeed=0,stridePhase=0
+let rideNotice=0
+function standBeside(bike){
+ const x=config[0]===4?1.36:.7
+ return {u:bike.u-x*Math.cos(bike.angle)+.19*Math.sin(bike.angle),
+         z:bike.z-x*Math.sin(bike.angle)-.19*Math.cos(bike.angle)}
+}
 function walkMode(tour){
- if(paused)return
+ if(paused||transferDir||approach)return
+ if(walking&&!festival){
+  const spot=standBeside(stopPoint)
+  const gap=Math.hypot(spot.u-roam.u,spot.z-roam.z)
+  if(gap>1.7){rideNotice=performance.now()+2500;hud();return}
+  keys={};v=walkSpeed=0
+  approach={...spot,fromU:roam.u,fromZ:roam.z,fromAngle:roam.angle,t:0,duration:Math.max(.24,gap/1.65),gap}
+  $('walk16').disabled=true
+  return
+ }
+ if(!walking&&!tour&&v>1){
+  rideNotice=performance.now()+2400;auto=false;hud();return
+ }
  if(walking){
-  walking=festival=false;roam=parked;parked=null;syncMarket()
+  finishMount()
  }else{
   parked=roam;walking=true;festival=tour
-  if(tour){
-   roam={u:0,z:0,angle:0,distance:0}
-  }else roam=parked?{...parked,distance:0}:globalThis.makeWalk()
+  if(tour)roam={u:0,z:0,angle:0,distance:0}
+  else{
+   stopPoint=parked||globalThis.makeWalk()
+   cockpit=false
+   roam={...stopPoint,distance:0,lift:0,slip:0,pan:0}
+   transfer=0;transferDir=1
+   $('walk16').disabled=true
+  }
+  walkControls()
  }
+}
+function finishMount(){
+ walking=festival=false;roam=parked;parked=stopPoint=approach=null
+ transferDir=transfer=0
+ $('walk16').disabled=false
+ walkControls()
+}
+function walkControls(){
+ rideNotice=walkSpeed=stridePhase=0
+ $('sprint').hidden=!walking
  globalThis.recenterRide?.()
  keys={};auto=riding=false;v=lean=0
  $('walk16').textContent=walking?'Return · E':'Walk · E'
@@ -503,23 +539,56 @@ function near16(){
  return i<0?-1:i%2
 }
 function walkStep(dt){
+ if(approach){
+  const a=approach
+  a.t=Math.min(1,a.t+dt/a.duration)
+  roam.u=a.fromU+(a.u-a.fromU)*a.t;roam.z=a.fromZ+(a.z-a.fromZ)*a.t
+  const turn=stopPoint.angle-a.fromAngle
+  roam.angle=a.fromAngle+Math.atan2(Math.sin(turn),Math.cos(turn))*a.t
+  v=a.gap/a.duration;stridePhase+=v*dt/1.34
+  if(a.t>=1){approach=null;transferDir=-1;v=0}
+  return
+ }
+ if(transferDir){
+  transfer=clamp(transfer+transferDir*dt/1.42,0,1)
+  const spot=standBeside(stopPoint),t=transfer*transfer*(3-2*transfer)
+  roam.u=stopPoint.u+(spot.u-stopPoint.u)*t;roam.z=stopPoint.z+(spot.z-stopPoint.z)*t
+  if(transferDir<0&&transfer===0)finishMount()
+  else if(transfer===1){transferDir=0;$('walk16').disabled=false;hud()}
+  return
+ }
  riding=!!(keys.w||keys.s||keys.a||keys.d)
  const turn=Number(!!keys.d)-Number(!!keys.a)
  roam.angle-=dt*turn*1.75
- const pace=(Number(!!keys.w)-Number(!!keys.s))*2.65
+ const target=keys.s?-1.15:keys.w?(keys.shift?4.25:1.54):0
+ walkSpeed+=clamp(target-walkSpeed,-dt*8,dt*6.5)
+ const pace=walkSpeed
  const a=roam.u-Math.sin(roam.angle)*pace*dt,b=roam.z+Math.cos(roam.angle)*pace*dt
- const ok=festival?Math.abs(a)<(b< -3?1.55:b>23&&b<39?2.1:6)&&b>=-8.5&&b<51:globalThis.walkable(a,b)
+ // Keep the rider clear of the vehicle footprint while walking.
+ const dx=a-(stopPoint?.u||0),dz=b-(stopPoint?.z||0),heading=stopPoint?.angle||0
+ const car=config[0]===4
+ const blocked=Math.abs(dx*Math.cos(heading)+dz*Math.sin(heading))<(car?1.12:.49)&&Math.abs(dz*Math.cos(heading)-dx*Math.sin(heading))<(car?2.12:1.17)
+ const ok=festival?Math.abs(a)<(b< -3?1.55:b>23&&b<39?2.1:6)&&b>=-8.5&&b<51:!blocked&&globalThis.walkable(a,b)
  v=ok?Math.abs(pace):0
- if(ok){roam.u=a;roam.z=b;roam.distance+=v*dt}
+ if(ok){
+  roam.u=a;roam.z=b;roam.distance+=v*dt
+  stridePhase+=pace*dt/(1.34+1.38*clamp((v-1.6)/2.5,0,1))
+ }else walkSpeed=0
 }
 function walkHud(){
  const n=near16()
  $('stage').textContent=festival?'JITGADHI FESTIVAL · '+progress16+'/3':'BUTWAL · ON FOOT'
  $('name').textContent=paused?'Paused':festival?(progress16===3?'Festival complete':hosts[progress16][0]):Math.round(roam.distance)+' m walked'
  $('tip').textContent=festival&&progress16<3?Math.round(Math.hypot(roam.u,roam.z-[3,19,47][progress16]))+' m · '+(roam.z>[3,19,47][progress16]?'toward entrance':'toward fort'):'W / S walk · A / D turn'
- $('meter').textContent=festival?'Heritage reconstruction':'Approach a pedestrian'
+ if(!festival){
+  const spot=standBeside(stopPoint),gap=Math.hypot(spot.u-roam.u,spot.z-roam.z)
+  const bearing=Math.atan2(roam.u-spot.u,spot.z-roam.z)-roam.angle
+  const arrow=['↑','↖','←','↙','↓','↘','→','↗'][(Math.round(bearing*4/Math.PI)%8+8)%8]
+  $('tip').textContent=transferDir>0?'Getting off…':transferDir<0||approach?'Getting on…':'W / S walk · Shift to run'
+  $('meter').textContent=transferDir||approach?'':gap<=1.7?'E · Get back on':(performance.now()<rideNotice?'Move closer · ':'')+arrow+' Vehicle · '+Math.ceil(gap)+' m'
+ }
  $('action').hidden=$('service').hidden=true
- $('talk16').hidden=paused||n<0
+ $('talk16').hidden=paused||n<0||!!transferDir||!!approach
  $('talk16').textContent=n===3?'Shop · F':'Talk · F'
  if(festival){
   $('meter').textContent=n===3?'Market · '+stamp17+'/3 · W to exit':'Reconstruction · S to market'
@@ -589,10 +658,11 @@ function hud(){
  if(roam){
   $('stage').textContent='BUTWAL / FREE RIDE'
   $('name').textContent=paused?'Ride paused':Math.round(roam.distance)+' m explored'
-  $('tip').textContent=!fuel?'Reserve fuel · F':roam.edge?'Road edge · steer away':'A/D steer · W ride · S brake'
+  $('tip').textContent=performance.now()<rideNotice?'Stop before getting off':!fuel?'Reserve fuel · F':roam.edge?'Road edge · steer away':'A/D steer · W ride · S brake'
   $('action').hidden=true
   return
  }
+ if(performance.now()<rideNotice)$('tip').textContent='Stop before getting off'
  $('action').hidden=riding&&!at&&!paused
  $('action').textContent=paused?'Resume':done?'New shift ↻':at?'Deliver  + Rs '+pay:'Pick up · hold W to ride'
 }
@@ -780,7 +850,8 @@ onkeydown=e=>{
  if(atlasDialog.open){if(e.target.id==='findPlace')return;if(!e.repeat&&key(e)==='m')toggleAtlas();return}
  if(!$('panel').open&&!$('welcome').open&&key(e)==='m'){if(!e.repeat)toggleAtlas();return}
  if($('panel').open)return;if($('welcome').open){if(!e.repeat&&key(e)==='p')leaveMenu();return}
-if(key(e)==='e'&&!$('walk16').hidden){if(!e.repeat)walkMode(false);return}
+if(key(e)==='e'&&!e.repeat&&!$('walk16').hidden){walkMode(false);return}
+if(walking&&(transferDir||approach)&&key(e)==='f')return
 if(walking&&key(e)==='f'){if(!e.repeat)talk16();return}
 if(walking&&['h','c'].includes(key(e)))return
 if(key(e)==='c'&&(!globalThis.drawWorld||walking||e.repeat))return
@@ -1075,4 +1146,4 @@ function frame(now){
 }
 if($('welcome').showModal)openMenu(true)
 requestAnimationFrame(frame)
-</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="motion.js?v=31"></script><script src="world.js?v=31"></script></html>
+</script><script src="guide.js?v=27"></script><script src="landmarks.js"></script><script src="photography.js?v=28"></script><script src="streets.js?v=28"></script><script src="motion.js?v=32"></script><script src="world.js?v=32"></script></html>
