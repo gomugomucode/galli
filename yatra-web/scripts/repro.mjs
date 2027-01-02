@@ -1,0 +1,2 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({channel:'chrome'});const p=await b.newPage();const seen=[];p.on('framenavigated',f=>{if(f===p.mainFrame())seen.push(f.url())});await p.goto('http://127.0.0.1:4178/');await p.waitForTimeout(1500);console.log('Initial',p.url(),'h1=',await p.locator('h1').first().innerText());await p.getByRole('button',{name:'Kick-start'}).click();await p.waitForTimeout(200);console.log('After Kick-start',p.url());console.log('Navigations',seen);await b.close();
